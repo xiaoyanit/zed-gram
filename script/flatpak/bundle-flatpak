@@ -6,7 +6,7 @@ shopt -s extglob
 
 script/bundle-linux --flatpak --tarball
 archive_match="gram(-[a-zA-Z0-9]+)?-linux-$(uname -m)\.tar\.gz"
-archive=$(ls "target/release" | grep -E ${archive_match})
+archive=$(find "target/release" -regex "${archive_match}")
 channel=$(<crates/gram/RELEASE_CHANNEL)
 
 export CHANNEL="$channel"

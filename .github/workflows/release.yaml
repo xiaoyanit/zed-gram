@@ -51,23 +51,25 @@ jobs:
           key: ${{ runner.os }}-gram-cargo-${{ hashFiles('**/Cargo.lock') }}
       - name: install dependencies
         run: ./script/prepare-ci release
-      - name: bundle-linux
-        run: ./script/bundle-linux --tarball
+      # - name: bundle-linux
+      #   run: ./script/bundle-linux --tarball
+      - name: install flatpak
+        run: apt-get -y install flatpak flatpak-builder
+      - name: flatpak-deps
+        run: ./script/flatpak/deps
+      # the flatpak build will build the tarball too
+      - name: bundle-flatpak
+        run: ./script/flatpak/bundle-flatpak
 
       - name: copy artifacts
         shell: bash
         run: |
           find target -name '*.gz'
-          rpm_name="$(find target -name '*.rpm' | head -1)"
-          rpm_base="$(basename $rpm_name)"
-          deb_name="$(find target -name '*.deb' | head -1)"
-          echo "deb: $deb_name"
           version=${{ github.ref_name }}
           mkdir artifacts
           cp target/release/gram-linux-${{ matrix.arch }}.tar.gz "artifacts/gram-linux-${{ matrix.arch }}-${version}.tar.gz"
           cp target/gram-remote-server-linux-${{ matrix.arch }}.gz "artifacts/gram-remote-server-linux-${{ matrix.arch }}-${version}.gz"
-          cp $deb_name "artifacts/gram_${version}-1_${{ matrix.arch }}.deb"
-          cp $rpm_name "artifacts/gram_${version}-1_${{ matrix.arch }}.rpm"
+          cp target/release/Gram.liten.app.flatpak "artifacts/Gram.liten.app-${{ matrix.arch }}-${version}.flatpak"
 
       - name: upload artifacts
         uses: actions/upload-artifact@v7
