@@ -123,21 +123,18 @@ jobs:
               artifact_name: windows-x64
     steps:
       - uses: actions/checkout@v6
-      - name: Get the release version from the tag
-        shell: bash
-        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
 
       - name: Fix microslop # https://github.com/microsoft/python-environment-tools/issues/171
         run: git config --global core.longpaths true
 
       - name: Build
-        run: cargo build --verbose --release --package gram --package cli --target ${{ matrix.target }}
+        run: cargo build --quiet --release --package gram --package cli --target ${{ matrix.target }}
 
       - name: Build archive
         shell: bash
         run: |
           version=${{ github.ref_name }}
-          dirname="gram-${{ matrix.artifact_name }}-${{ env.VERSION }}-${{ matrix.target }}"
+          dirname="gram-${{ matrix.artifact_name }}-${{ matrix.target }}"
           mkdir "$dirname"
           mv "target/release/gram.exe" "$dirname"
           mv "target/release/cli.exe" "$dirname"
