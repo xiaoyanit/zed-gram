@@ -48,7 +48,7 @@
       "sources": [
         {
           "type": "archive",
-          "path": "./target/release/$ARCHIVE"
+          "path": "./$ARCHIVE"
         },
         {
           "type": "dir",
