@@ -4,6 +4,9 @@ on:
   push:
     tags:
       - "*"
+    branches:
+      - "test/*"
+      - "test-gh/*"
 
 permissions:
   contents: write
