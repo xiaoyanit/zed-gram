@@ -82,10 +82,10 @@ jobs:
       matrix:
         include:
           - arch: x86_64
-            runner: macos-13
+            runner: macos-26-intel
             artifact_name: macos-x86_64
           - arch: aarch64
-            runner: macos-latest
+            runner: macos-26
             artifact_name: macos-aarch64
     steps:
       - uses: actions/checkout@v6
