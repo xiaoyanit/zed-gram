@@ -40,6 +40,7 @@ jobs:
         with:
           tool: |
             cargo-nextest
+
       - name: Fix microslop # https://github.com/microsoft/python-environment-tools/issues/171
         if: runner.os == 'Windows'
         run: git config --global core.longpaths true
@@ -51,8 +52,13 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install cmake
 
+      - name: update cargo path
+        if: runner.os == 'macOS'
+        run: |
+          echo "/Users/runner/.cargo/bin" >> $GITHUB_PATH
+
       - name: run nextest
-        run: cargo nextest run --workspace --no-fail-fast --success-output never --show-progress none
+        run: cargo-nextest nextest run --workspace --no-fail-fast --success-output never --show-progress none
 
   test-build:
     name: test build (${{ matrix.os }})
