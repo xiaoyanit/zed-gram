@@ -42,8 +42,6 @@ jobs:
         run: ./script/prepare-ci release
       # - name: bundle-linux
       #   run: ./script/bundle-linux --tarball
-      - name: install flatpak
-        run: apt-get -y install flatpak flatpak-builder
       - name: flatpak-deps
         run: ./script/flatpak/deps
       # the flatpak build will build the tarball too
