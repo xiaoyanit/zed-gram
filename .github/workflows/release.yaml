@@ -126,7 +126,7 @@ jobs:
         run: git config --global core.longpaths true
 
       - name: Build
-        run: cargo build --quiet --release --package gram --package cli --target ${{ matrix.target }}
+        run: cargo build --release --package gram --package cli --target ${{ matrix.target }}
 
       - name: Build archive
         shell: bash
@@ -134,8 +134,8 @@ jobs:
           version=${{ github.ref_name }}
           dirname="gram-${{ matrix.artifact_name }}-${{ matrix.target }}"
           mkdir "$dirname"
-          mv "target/release/gram.exe" "$dirname"
-          mv "target/release/cli.exe" "$dirname"
+          ls target/release
+          mv "target/release/*.exe" "$dirname"
           mkdir artifacts
           7z a "artifacts/$dirname.zip" "$dirname"
 
