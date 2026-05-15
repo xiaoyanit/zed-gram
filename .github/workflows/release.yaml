@@ -125,8 +125,11 @@ jobs:
       - name: Fix microslop # https://github.com/microsoft/python-environment-tools/issues/171
         run: git config --global core.longpaths true
 
-      - name: Build
-        run: cargo build --release --package gram --package cli --target ${{ matrix.target }}
+      - name: Build cli
+        run: cargo build --release --package cli --target ${{ matrix.target }}
+
+      - name: Build gram
+        run: cargo build --release --package gram --target ${{ matrix.target }}
 
       - name: Build archive
         shell: bash
@@ -134,8 +137,12 @@ jobs:
           version=${{ github.ref_name }}
           dirname="gram-${{ matrix.artifact_name }}-${{ matrix.target }}"
           mkdir "$dirname"
-          ls target/release
-          mv "target/release/*.exe" "$dirname"
+          for f in "target/release/**/cli.exe"; do
+            mv "$f" "$dirname"
+          done
+          for f in "target/release/**/gram.exe"; do
+            mv "$f" "$dirname"
+          done
           mkdir artifacts
           7z a "artifacts/$dirname.zip" "$dirname"
 
