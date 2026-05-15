@@ -125,29 +125,18 @@ jobs:
       - name: Fix microslop # https://github.com/microsoft/python-environment-tools/issues/171
         run: git config --global core.longpaths true
 
-      - name: Build cli
-        run: cargo build --release --package cli --target ${{ matrix.target }}
-
-      - name: Build gram
-        run: cargo build --release --package gram --target ${{ matrix.target }}
-
-      - name: Build archive
-        shell: bash
-        run: |
-          version=${{ github.ref_name }}
-          dirname="gram-${{ matrix.artifact_name }}-${{ matrix.target }}"
-          mkdir "$dirname"
-          for f in "target/release/**/cli.exe"; do
-            mv "$f" "$dirname"
-          done
-          for f in "target/release/**/gram.exe"; do
-            mv "$f" "$dirname"
-          done
-          mkdir artifacts
-          7z a "artifacts/$dirname.zip" "$dirname"
-
-      - name: upload artifacts
+      - name: Bundle windows
+        run: script/bundle-windows.ps1 -Architecture x86_64
+        shell: pwsh
+      - name: upload Gram
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.artifact_name }}
-          path: artifacts/*
+          name: Gram-${{ matrix.artifact_name }}-${{ matrix.target }}.exe
+          path: target/Gram-x86_64.exe
+          if-no-files-found: error
+      - name: upload remote-server
+        uses: actions/upload-artifact@v7
+        with:
+          name: gram-remote-server-${{ matrix.artifact_name}}-${{ matrix.target }}.zip
+          path: target/gram-remote-server-windows-x86_64.zip
+          if-no-files-found: error
