@@ -244,7 +244,7 @@ if [ "$DO_TARBALL" = "true" ]; then
     cp "assets/licenses.md" "${gram_dir}/licenses.md"
 
     archive="gram-linux-${arch}.tar.gz"
-    rm -f "${target_dir}"/release/gram?(+([-[:alnum:]]))-linux-"$(uname -m)".tar.gz
+    #rm -f "${target_dir}"/release/gram?(+([-[:alnum:]]))-linux-"$(uname -m)".tar.gz
     tar -czvf "${target_dir}/release/${archive}" -C "${temp_dir}" "gram${suffix}.app"
 
     if [ "$BUILD_REMOTE" = "true" ]; then
