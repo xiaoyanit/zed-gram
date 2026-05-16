@@ -1,18 +1,28 @@
-name: Build and test
+name: test (linux amd64)
 on:
   push:
-    branches: ["main"]
-  pull_request:
-    branches: ["main"]
+    branches:
+      - "main"
+      - "test/*"
+    tags:
+      - "*"
 
 env:
   CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: '1'
+  CARGO_INCREMENTAL: '0'
 
 jobs:
   test-amd64:
-    runs-on: rust-amd64
+    runs-on: rust-22.04-amd64
+    env:
+      CC: clang
+      CXX: clang++
+      CC_x86_64_unknown_linux_musl: musl-gcc
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Cache build
         uses: actions/cache@v3
         id: cache-gram-build
@@ -23,13 +33,8 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             target/
-          key: ${{ runner.os }}-gram-cargo-${{ hashFiles('**/Cargo.lock') }}
-      - name: install nextest
-        run: curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C ~/.cargo/bin
-      - name: install linux dependencies
-        run: ./script/linux
-      - name: install mold
-        run: ./script/install-mold
-      - name: download wasi-sdk
-        run: ./script/download-wasi-sdk
-      - run: cargo nextest run --workspace --success-output never --show-progress none
+          key: ${{ runner.os }}-gram-dev-cargo-${{ hashFiles('**/Cargo.lock') }}
+      - name: install dependencies
+        run: ./script/prepare-ci ci
+      - name: cargo nextest
+        run: cargo nextest run --workspace --success-output never --show-progress none

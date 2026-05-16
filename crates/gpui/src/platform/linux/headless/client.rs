@@ -52,6 +52,14 @@ impl LinuxClient for HeadlessClient {
         f(&mut self.0.borrow_mut().common)
     }
 
+    fn quit(&self) {
+        self.with_common(|common| {
+            if let Some(ref signal) = common.signal {
+                signal.stop();
+            }
+        });
+    }
+
     fn keyboard_layout(&self) -> Box<dyn PlatformKeyboardLayout> {
         Box::new(LinuxKeyboardLayout::new("unknown".into()))
     }
@@ -66,24 +74,6 @@ impl LinuxClient for HeadlessClient {
 
     fn display(&self, _id: DisplayId) -> Option<Rc<dyn PlatformDisplay>> {
         None
-    }
-
-    #[cfg(feature = "screen-capture")]
-    fn is_screen_capture_supported(&self) -> bool {
-        false
-    }
-
-    #[cfg(feature = "screen-capture")]
-    fn screen_capture_sources(
-        &self,
-    ) -> futures::channel::oneshot::Receiver<anyhow::Result<Vec<Rc<dyn crate::ScreenCaptureSource>>>>
-    {
-        let (mut tx, rx) = futures::channel::oneshot::channel();
-        tx.send(Err(anyhow::anyhow!(
-            "Headless mode does not support screen capture."
-        )))
-        .ok();
-        rx
     }
 
     fn active_window(&self) -> Option<AnyWindowHandle> {

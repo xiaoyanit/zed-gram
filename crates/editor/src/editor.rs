@@ -96,12 +96,12 @@ use git::blame::{GitBlame, GlobalBlameRenderer};
 use gpui::{
     Action, AnyElement, App, AppContext, AsyncWindowContext, Background, Bounds, ClickEvent,
     ClipboardEntry, ClipboardItem, Context, DispatchPhase, Entity, EntityInputHandler,
-    EventEmitter, FocusHandle, FocusOutEvent, Focusable, FontId, FontWeight, Global,
-    HighlightStyle, Hsla, KeyContext, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent,
-    PaintQuad, ParentElement, Pixels, PressureStage, Render, ScrollHandle, SharedString, Size,
-    Styled, Subscription, Task, TextRun, TextStyle, TextStyleRefinement, UTF16Selection,
-    UnderlineStyle, UniformListScrollHandle, WeakEntity, WeakFocusHandle, Window, div, point,
-    prelude::*, px, relative, size,
+    EventEmitter, FocusHandle, FocusOutEvent, Focusable, FontId, FontWeight, FutureExt as _,
+    Global, HighlightStyle, Hsla, KeyContext, Modifiers, MouseButton, MouseDownEvent,
+    MouseMoveEvent, PaintQuad, ParentElement, Pixels, PressureStage, Render, ScrollHandle,
+    SharedString, Size, Styled, Subscription, Task, TextRun, TextStyle, TextStyleRefinement,
+    UTF16Selection, UnderlineStyle, UniformListScrollHandle, WeakEntity, WeakFocusHandle, Window,
+    div, point, prelude::*, px, relative, size,
 };
 use hover_links::{HoverLink, HoveredLinkState, find_file};
 use hover_popover::{HoverState, hide_hover};
@@ -160,7 +160,7 @@ use selections_collection::{MutableSelectionsCollection, SelectionsCollection};
 use serde::{Deserialize, Serialize};
 use settings::{
     GitGutterSetting, RelativeLineNumbers, Settings, SettingsLocation, SettingsStore,
-    update_settings_file,
+    SupertabFallback, update_settings_file,
 };
 use smallvec::{SmallVec, smallvec};
 use snippet::Snippet;
@@ -1014,7 +1014,6 @@ pub struct Editor {
     >,
     use_autoclose: bool,
     use_auto_surround: bool,
-    auto_replace_emoji_shortcode: bool,
     jsx_tag_auto_close_enabled_in_any_buffer: bool,
     show_git_blame_gutter: bool,
     show_git_blame_inline: bool,
@@ -1231,6 +1230,10 @@ impl Default for SelectionEffects {
     }
 }
 impl SelectionEffects {
+    pub fn no_nav_history() -> Self {
+        SelectionEffects::default().nav_history(false)
+    }
+
     pub fn scroll(scroll: Autoscroll) -> Self {
         Self {
             scroll: Some(scroll),
@@ -2144,7 +2147,6 @@ impl Editor {
             read_only: is_minimap,
             use_autoclose: true,
             use_auto_surround: true,
-            auto_replace_emoji_shortcode: false,
             jsx_tag_auto_close_enabled_in_any_buffer: false,
             remote_id: None,
             hover_state: HoverState::default(),
@@ -2905,10 +2907,6 @@ impl Editor {
 
     pub fn set_use_auto_surround(&mut self, auto_surround: bool) {
         self.use_auto_surround = auto_surround;
-    }
-
-    pub fn set_auto_replace_emoji_shortcode(&mut self, auto_replace: bool) {
-        self.auto_replace_emoji_shortcode = auto_replace;
     }
 
     pub fn set_should_serialize(&mut self, should_serialize: bool, cx: &App) {
@@ -4213,43 +4211,6 @@ impl Editor {
                 }
             }
 
-            if self.auto_replace_emoji_shortcode
-                && selection.is_empty()
-                && text.as_ref().ends_with(':')
-                && let Some(possible_emoji_short_code) =
-                    Self::find_possible_emoji_shortcode_at_position(&snapshot, selection.start)
-                && !possible_emoji_short_code.is_empty()
-                && let Some(emoji) = emojis::get_by_shortcode(&possible_emoji_short_code)
-            {
-                let emoji_shortcode_start = Point::new(
-                    selection.start.row,
-                    selection.start.column - possible_emoji_short_code.len() as u32 - 1,
-                );
-
-                // Remove shortcode from buffer
-                edits.push((
-                    emoji_shortcode_start..selection.start,
-                    "".to_string().into(),
-                ));
-                new_selections.push((
-                    Selection {
-                        id: selection.id,
-                        start: snapshot.anchor_after(emoji_shortcode_start),
-                        end: snapshot.anchor_before(selection.start),
-                        reversed: selection.reversed,
-                        goal: selection.goal,
-                    },
-                    0,
-                ));
-
-                // Insert emoji
-                let selection_start_anchor = snapshot.anchor_after(selection.start);
-                new_selections.push((selection.map(|_| selection_start_anchor), 0));
-                edits.push((selection.start..selection.end, emoji.to_string().into()));
-
-                continue;
-            }
-
             // If not handling any auto-close operation, then just replace the selected
             // text with the given input and move the selection to the end of the
             // newly inserted text.
@@ -4407,53 +4368,6 @@ impl Editor {
             refresh_linked_ranges(this, window, cx);
             jsx_tag_auto_close::handle_from(this, initial_buffer_versions, window, cx);
         });
-    }
-
-    fn find_possible_emoji_shortcode_at_position(
-        snapshot: &MultiBufferSnapshot,
-        position: Point,
-    ) -> Option<String> {
-        let mut chars = Vec::new();
-        let mut found_colon = false;
-        for char in snapshot.reversed_chars_at(position).take(100) {
-            // Found a possible emoji shortcode in the middle of the buffer
-            if found_colon {
-                if char.is_whitespace() {
-                    chars.reverse();
-                    return Some(chars.iter().collect());
-                }
-                // If the previous character is not a whitespace, we are in the middle of a word
-                // and we only want to complete the shortcode if the word is made up of other emojis
-                let mut containing_word = String::new();
-                for ch in snapshot
-                    .reversed_chars_at(position)
-                    .skip(chars.len() + 1)
-                    .take(100)
-                {
-                    if ch.is_whitespace() {
-                        break;
-                    }
-                    containing_word.push(ch);
-                }
-                let containing_word = containing_word.chars().rev().collect::<String>();
-                if util::word_consists_of_emojis(containing_word.as_str()) {
-                    chars.reverse();
-                    return Some(chars.iter().collect());
-                }
-            }
-
-            if char.is_whitespace() || !char.is_ascii() {
-                return None;
-            }
-            if char == ':' {
-                found_colon = true;
-            } else {
-                chars.push(char);
-            }
-        }
-        // Found a possible emoji shortcode at the beginning of the buffer
-        chars.reverse();
-        Some(chars.iter().collect())
     }
 
     pub fn newline(&mut self, _: &Newline, window: &mut Window, cx: &mut Context<Self>) {
@@ -5212,8 +5126,6 @@ impl Editor {
         // OnTypeFormatting returns a list of edits, no need to pass them between Gram instances,
         // hence we do LSP request & edit on host side only — add formats to host's history.
         let push_to_lsp_host_history = true;
-        // If this is not the host, append its history with new edits.
-        let push_to_client_history = project.read(cx).is_via_collab();
 
         let on_type_formatting = project.update(cx, |project, cx| {
             project.on_type_format(
@@ -5225,15 +5137,7 @@ impl Editor {
             )
         });
         Some(cx.spawn_in(window, async move |editor, cx| {
-            if let Some(transaction) = on_type_formatting.await? {
-                if push_to_client_history {
-                    buffer
-                        .update(cx, |buffer, _| {
-                            buffer.push_transaction(transaction, Instant::now());
-                            buffer.finalize_last_transaction();
-                        })
-                        .ok();
-                }
+            if let Some(_transaction) = on_type_formatting.await? {
                 editor.update(cx, |editor, cx| {
                     editor.refresh_document_highlights(cx);
                 })?;
@@ -5342,7 +5246,11 @@ impl Editor {
 
         let mut ignore_word_threshold = false;
         let provider = match requested_source {
-            Some(CompletionsMenuSource::Normal) | None => self.completion_provider.clone(),
+            Some(CompletionsMenuSource::Normal { ignore_threshold }) => {
+                ignore_word_threshold = ignore_threshold;
+                self.completion_provider.clone()
+            }
+            None => self.completion_provider.clone(),
             Some(CompletionsMenuSource::Words { ignore_threshold }) => {
                 ignore_word_threshold = ignore_threshold;
                 None
@@ -5488,21 +5396,17 @@ impl Editor {
 
         let load_word_completions = if !self.word_completions_enabled {
             false
-        } else if requested_source
-            == Some(CompletionsMenuSource::Words {
-                ignore_threshold: true,
-            })
-        {
+        } else if ignore_word_threshold {
             true
         } else {
-            load_provider_completions
-                && completion_settings.words != WordsCompletionMode::Disabled
-                && (ignore_word_threshold || {
-                    let words_min_length = completion_settings.words_min_length;
-                    // check whether word has at least `words_min_length` characters
-                    let query_chars = query.iter().flat_map(|q| q.chars());
-                    query_chars.take(words_min_length).count() == words_min_length
-                })
+            let words_min_length = completion_settings.words_min_length;
+            // check whether word has at least `words_min_length` characters
+            let query_chars = query.iter().flat_map(|q| q.chars());
+            let threshold_met = query_chars.take(words_min_length).count() == words_min_length;
+            let provider_completions = load_provider_completions
+                && completion_settings.words != WordsCompletionMode::Disabled;
+            let has_source = requested_source.is_some();
+            threshold_met && (provider_completions || has_source)
         };
 
         let mut words = if load_word_completions {
@@ -5541,6 +5445,7 @@ impl Editor {
         let snippet_sort_order = EditorSettings::get_global(cx).snippet_sort_order;
 
         let id = post_inc(&mut self.next_completion_id);
+
         let task = cx.spawn_in(window, async move |editor, cx| {
             let Ok(()) = editor.update(cx, |this, _| {
                 this.completion_tasks.retain(|(task_id, _)| *task_id >= id);
@@ -5553,7 +5458,12 @@ impl Editor {
             let mut completions = Vec::new();
             let mut is_incomplete = false;
             let mut display_options: Option<CompletionDisplayOptions> = None;
-            if let Some(provider_responses) = provider_responses.await.log_err()
+            if let Some(provider_responses) = provider_responses
+                .with_timeout(Duration::from_millis(200), &cx.background_executor())
+                .await
+                .context("Timed out waiting for LSP completions")
+                .flatten()
+                .log_err()
                 && !provider_responses.is_empty()
             {
                 for response in provider_responses {
@@ -5614,7 +5524,9 @@ impl Editor {
                     let menu = CompletionsMenu::new(
                         id,
                         requested_source.unwrap_or(if load_provider_completions {
-                            CompletionsMenuSource::Normal
+                            CompletionsMenuSource::Normal {
+                                ignore_threshold: false,
+                            }
                         } else {
                             CompletionsMenuSource::SnippetsOnly
                         }),
@@ -8387,9 +8299,14 @@ impl Editor {
     }
 
     pub fn supertab(&mut self, _: &SuperTab, window: &mut Window, cx: &mut Context<Self>) {
+        const TERMINATORS: &[char] = &[' ', '\t', '\n', ',', ')', ']', '}', ';'];
+        const TRIGGERS: &[char] = &['.', ':', '>'];
+
         if self.mode.is_single_line() {
             self.open_or_update_completions_menu(
-                Some(CompletionsMenuSource::Normal),
+                Some(CompletionsMenuSource::Normal {
+                    ignore_threshold: true,
+                }),
                 None,
                 false,
                 window,
@@ -8407,7 +8324,7 @@ impl Editor {
         }
 
         if self.pending_rename.is_some() {
-            self.tab(&Tab, window, cx);
+            self.supertab_fallback(window, cx);
             return;
         }
 
@@ -8418,25 +8335,28 @@ impl Editor {
 
         // just bail to tab if multicursored
         if self.selections.count() > 1 {
-            self.tab(&Tab, window, cx);
+            self.supertab_fallback(window, cx);
             return;
         }
 
         let selections = self.selections.all::<Point>(&self.display_snapshot(cx));
         let snapshot = self.buffer.read(cx).snapshot(cx);
         for selection in selections {
-            let Some(following) = snapshot.chars_at(selection.start).next() else {
-                continue;
-            };
+            let following = snapshot.chars_at(selection.start).next();
+
             let Some(preceding) = snapshot.reversed_chars_at(selection.start).next() else {
                 continue;
             };
 
-            if (!preceding.is_whitespace() && following.is_whitespace())
-                || preceding.is_ascii_punctuation()
-            {
+            let word_end = !preceding.is_whitespace()
+                && following.map_or(true, |c| c.is_whitespace() || TERMINATORS.contains(&c));
+            let trigger_end = TRIGGERS.contains(&preceding);
+
+            if word_end || trigger_end {
                 self.open_or_update_completions_menu(
-                    Some(CompletionsMenuSource::Normal),
+                    Some(CompletionsMenuSource::Normal {
+                        ignore_threshold: true,
+                    }),
                     None,
                     false,
                     window,
@@ -8446,7 +8366,15 @@ impl Editor {
             }
         }
 
-        self.tab(&Tab, window, cx);
+        self.supertab_fallback(window, cx);
+    }
+
+    pub fn supertab_fallback(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let supertab_fallback = EditorSettings::get_global(cx).supertab_fallback;
+        match supertab_fallback {
+            SupertabFallback::Tab => self.tab(&Tab, window, cx),
+            SupertabFallback::Indent => self.indent(&Indent, window, cx),
+        }
     }
 
     pub fn indent(&mut self, _: &Indent, window: &mut Window, cx: &mut Context<Self>) {
@@ -10530,16 +10458,6 @@ impl Editor {
 
         // Split selections to respect paragraph, indent, and comment prefix boundaries.
         let wrap_ranges = selections.into_iter().flat_map(|selection| {
-            let mut non_blank_rows_iter = (selection.start.row..=selection.end.row)
-                .filter(|row| !buffer.is_line_blank(MultiBufferRow(*row)))
-                .peekable();
-
-            let first_row = if let Some(&row) = non_blank_rows_iter.peek() {
-                row
-            } else {
-                return Vec::new();
-            };
-
             let language_settings = buffer.language_settings_at(selection.head(), cx);
             let language_scope = buffer.language_scope_at(selection.head());
 
@@ -10616,8 +10534,70 @@ impl Editor {
                     (indent, comment_prefix, rewrap_prefix)
                 };
 
+            let mut start_row = selection.start.row;
+            let mut end_row = selection.end.row;
+
+            if selection.is_empty() {
+                let cursor_row = selection.start.row;
+
+                let (mut indent_size, comment_prefix, _) = indent_and_prefix_for_row(cursor_row);
+                let line_prefix = match &comment_prefix {
+                    Some(CommentFormat::Line(prefix) | CommentFormat::BlockLine(prefix)) => {
+                        Some(prefix.as_str())
+                    }
+                    Some(CommentFormat::BlockCommentWithEnd(BlockCommentConfig {
+                        prefix, ..
+                    })) => Some(prefix.as_ref()),
+                    Some(CommentFormat::BlockCommentWithStart(BlockCommentConfig {
+                        start: _,
+                        end: _,
+                        prefix,
+                        tab_size,
+                    })) => {
+                        indent_size.len += tab_size;
+                        Some(prefix.as_ref())
+                    }
+                    None => None,
+                };
+                let indent_prefix = indent_size.chars().collect::<String>();
+                let line_prefix = format!("{indent_prefix}{}", line_prefix.unwrap_or(""));
+
+                'expand_upwards: while start_row > 0 {
+                    let prev_row = start_row - 1;
+                    if buffer.contains_str_at(Point::new(prev_row, 0), &line_prefix)
+                        && buffer.line_len(MultiBufferRow(prev_row)) as usize > line_prefix.len()
+                        && !buffer.is_line_blank(MultiBufferRow(prev_row))
+                    {
+                        start_row = prev_row;
+                    } else {
+                        break 'expand_upwards;
+                    }
+                }
+
+                'expand_downwards: while end_row < buffer.max_point().row {
+                    let next_row = end_row + 1;
+                    if buffer.contains_str_at(Point::new(next_row, 0), &line_prefix)
+                        && buffer.line_len(MultiBufferRow(next_row)) as usize > line_prefix.len()
+                        && !buffer.is_line_blank(MultiBufferRow(next_row))
+                    {
+                        end_row = next_row;
+                    } else {
+                        break 'expand_downwards;
+                    }
+                }
+            }
+
+            let mut non_blank_rows_iter = (start_row..=end_row)
+                .filter(|row| !buffer.is_line_blank(MultiBufferRow(*row)))
+                .peekable();
+
+            let first_row = if let Some(&row) = non_blank_rows_iter.peek() {
+                row
+            } else {
+                return Vec::new();
+            };
+
             let mut ranges = Vec::new();
-            let from_empty_selection = selection.is_empty();
 
             let mut current_range_start = first_row;
             let mut prev_row = first_row;
@@ -10648,7 +10628,6 @@ impl Editor {
                         current_range_indent,
                         current_range_comment_delimiters.clone(),
                         current_range_rewrap_prefix.clone(),
-                        from_empty_selection,
                     ));
                     current_range_start = row;
                     current_range_indent = row_indent;
@@ -10665,7 +10644,6 @@ impl Editor {
                 current_range_indent,
                 current_range_comment_delimiters,
                 current_range_rewrap_prefix,
-                from_empty_selection,
             ));
 
             ranges
@@ -10674,17 +10652,11 @@ impl Editor {
         let mut edits = Vec::new();
         let mut rewrapped_row_ranges = Vec::<RangeInclusive<u32>>::new();
 
-        for (
-            language_settings,
-            wrap_range,
-            mut indent_size,
-            comment_prefix,
-            rewrap_prefix,
-            from_empty_selection,
-        ) in wrap_ranges
+        for (language_settings, wrap_range, mut indent_size, comment_prefix, rewrap_prefix) in
+            wrap_ranges
         {
-            let mut start_row = wrap_range.start.row;
-            let mut end_row = wrap_range.end.row;
+            let start_row = wrap_range.start.row;
+            let end_row = wrap_range.end.row;
 
             // Skip selections that overlap with a range that has already been rewrapped.
             let selection_range = start_row..end_row;
@@ -10729,32 +10701,6 @@ impl Editor {
                 || self.hard_wrap.is_some();
             if !should_rewrap {
                 continue;
-            }
-
-            if from_empty_selection {
-                'expand_upwards: while start_row > 0 {
-                    let prev_row = start_row - 1;
-                    if buffer.contains_str_at(Point::new(prev_row, 0), &line_prefix)
-                        && buffer.line_len(MultiBufferRow(prev_row)) as usize > line_prefix.len()
-                        && !buffer.is_line_blank(MultiBufferRow(prev_row))
-                    {
-                        start_row = prev_row;
-                    } else {
-                        break 'expand_upwards;
-                    }
-                }
-
-                'expand_downwards: while end_row < buffer.max_point().row {
-                    let next_row = end_row + 1;
-                    if buffer.contains_str_at(Point::new(next_row, 0), &line_prefix)
-                        && buffer.line_len(MultiBufferRow(next_row)) as usize > line_prefix.len()
-                        && !buffer.is_line_blank(MultiBufferRow(next_row))
-                    {
-                        end_row = next_row;
-                    } else {
-                        break 'expand_downwards;
-                    }
-                }
             }
 
             let start = Point::new(start_row, 0);
@@ -12607,6 +12553,11 @@ impl Editor {
                 }),
                 cx,
             );
+            log::debug!(
+                "editor::push_to_nav_history {:?} is_deactivate={:?}",
+                cursor_anchor,
+                is_deactivate,
+            );
             cx.emit(EditorEvent::PushedToNavHistory {
                 anchor: cursor_anchor,
                 is_deactivate,
@@ -14160,9 +14111,7 @@ impl Editor {
                 return;
             };
 
-            let hide_runnables = project
-                .update(cx, |project, _| project.is_via_collab())
-                .unwrap_or(true);
+            let hide_runnables = project.update(cx, |_, _| false).unwrap_or(true);
             if hide_runnables {
                 return;
             }
@@ -14428,6 +14377,71 @@ impl Editor {
                 if let Some(destination) = best_destination {
                     selection.collapse_to(destination, SelectionGoal::None);
                 }
+            })
+        });
+    }
+
+    pub fn select_inside_delimiters(
+        &mut self,
+        _: &SelectInsideDelimiters,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.select_delimiters_impl(false, window, cx);
+    }
+
+    pub fn select_around_delimiters(
+        &mut self,
+        _: &SelectAroundDelimiters,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.select_delimiters_impl(true, window, cx);
+    }
+
+    fn select_delimiters_impl(
+        &mut self,
+        include_brackets: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.hide_mouse_cursor(HideMouseCursorOrigin::MovementAction, cx);
+        self.change_selections(Default::default(), window, cx, |s| {
+            s.move_offsets_with(|snapshot, selection| {
+                // For languages that don't register quotes as bracket pairs in their
+                // brackets.scm (notably Markdown inline content), fall back to detecting
+                // string-like nodes via the syntax tree.
+                // The same node kinds are used by select_larger_syntax_node.
+                if !include_brackets {
+                    if let Some((node, node_range)) =
+                        snapshot.syntax_ancestor(selection.start..selection.end)
+                    {
+                        if ["string_content", "inline"].contains(&node.kind()) {
+                            selection.start = node_range.start;
+                            selection.end = node_range.end;
+                            selection.reversed = false;
+                            selection.goal = SelectionGoal::None;
+                            return;
+                        }
+                    }
+                }
+
+                // Fall back to the nearest bracket pair via tree-sitter.
+                let Some((open, close)) = snapshot
+                    .innermost_enclosing_bracket_ranges(selection.start..selection.end, None)
+                else {
+                    return;
+                };
+
+                let (start, end) = if include_brackets {
+                    (open.start, close.end)
+                } else {
+                    (open.end, close.start)
+                };
+                selection.start = start;
+                selection.end = end;
+                selection.reversed = false;
+                selection.goal = SelectionGoal::None;
             })
         });
     }
@@ -15808,7 +15822,7 @@ impl Editor {
             MultibufferSelectionMode::First => {
                 if let Some(first_range) = ranges.first() {
                     editor.change_selections(
-                        SelectionEffects::no_scroll(),
+                        SelectionEffects::no_scroll().nav_history(false),
                         window,
                         cx,
                         |selections| {
@@ -15824,10 +15838,15 @@ impl Editor {
                 );
             }
             MultibufferSelectionMode::All => {
-                editor.change_selections(SelectionEffects::no_scroll(), window, cx, |selections| {
-                    selections.clear_disjoint();
-                    selections.select_anchor_ranges(ranges);
-                });
+                editor.change_selections(
+                    SelectionEffects::no_scroll().nav_history(false),
+                    window,
+                    cx,
+                    |selections| {
+                        selections.clear_disjoint();
+                        selections.select_anchor_ranges(ranges);
+                    },
+                );
             }
         });
 
@@ -18324,6 +18343,28 @@ impl Editor {
         self.soft_wrap_mode_override = Some(language_settings::SoftWrap::EditorWidth)
     }
 
+    pub fn remove_trailing_whitespace(
+        &mut self,
+        _: &RemoveTrailingWhitespace,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let buffer =
+            self.buffer.read(cx).as_singleton().expect(
+                "you can only call RemoveTrailingWhitespace on editors for singleton buffers",
+            );
+        let diff = buffer.read(cx).remove_trailing_whitespace(cx);
+        cx.spawn(async move |_, cx| {
+            let diff = diff.await;
+            buffer
+                .update(cx, |buffer, cx| {
+                    buffer.apply_diff(diff, cx);
+                })
+                .ok();
+        })
+        .detach();
+    }
+
     pub fn toggle_soft_wrap(&mut self, _: &ToggleSoftWrap, _: &mut Window, cx: &mut Context<Self>) {
         if self.soft_wrap_mode_override.is_some() {
             self.soft_wrap_mode_override.take();
@@ -19266,8 +19307,8 @@ impl Editor {
         let snapshot = self.snapshot(window, cx);
         let mut used_highlight_orders = HashMap::default();
         self.highlighted_rows
-            .iter()
-            .flat_map(|(_, highlighted_rows)| highlighted_rows.iter())
+            .values()
+            .flat_map(|highlighted_rows| highlighted_rows.iter())
             .fold(
                 BTreeMap::<DisplayRow, LineHighlight>::new(),
                 |mut unique_rows, highlight| {
@@ -20111,6 +20152,8 @@ impl Editor {
         {
             let editor_settings = EditorSettings::get_global(cx);
             self.scroll_manager.vertical_scroll_margin = editor_settings.vertical_scroll_margin;
+            self.scroll_manager.scroll_animation_duration =
+                Duration::from_millis(editor_settings.smooth_scroll.duration.0);
             self.show_breadcrumbs = editor_settings.toolbar.breadcrumbs;
             self.cursor_shape = editor_settings.cursor_shape.unwrap_or_default();
             self.hide_mouse_mode = editor_settings.hide_mouse.unwrap_or_default();

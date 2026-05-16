@@ -70,7 +70,7 @@ cargo run -p cli
 You can install a local build on your machine with:
 
 ```sh
-./script/install-linux
+./script/install.sh --build
 ```
 
 This will build gram and the cli in release mode and make them available at `~/.local/bin/gram`, installing .desktop files to `~/.local/share`.
@@ -113,8 +113,9 @@ Gram has two main binaries:
 - If you are going to provide a `.desktop` file you can find a template in `crates/gram/resources/gram.desktop.in`, and use `envsubst` to populate it with the values required. This file should also be renamed to `$APP_ID.desktop` so that the file [follows the FreeDesktop standards](https://github.com/zed-industries/zed/issues/12707#issuecomment-2168742761). You should also make this desktop file executable (`chmod 755`).
 - You will need to ensure that the necessary libraries are installed. You can get the current list by [inspecting the built binary](https://github.com/zed-industries/zed/blob/935cf542aebf55122ce6ed1c91d0fe8711970c82/script/bundle-linux#L65-L67) on your system.
 - For an example of a complete build script, see [script/bundle-linux](https://github.com/zed-industries/zed/blob/935cf542aebf55122ce6ed1c91d0fe8711970c82/script/bundle-linux).
-- You can provide instructions for users who try to update Gram manually by building (or running) Gram with the environment variable `GRAM_UPDATE_EXPLANATION`. For example: `GRAM_UPDATE_EXPLANATION="Please use flatpak to update gram."`.
-- Make sure to update the contents of the `crates/gram/RELEASE_CHANNEL` file to 'stable' with no newline. This will cause Gram to use the credentials manager to remember a user's login.
+- Set the environment variable `GRAM_NO_BUNDLED_UNINSTALL` to something like
+  "Use flatpak to uninstall" so that the CLI uninstall command doesn't try to
+  run the uninstallation script.
 
 ### Other things to note
 
@@ -126,6 +127,20 @@ Zed comes with some (in our opinion) pretty severe caveats:
 
 Our (Gram's) intention is to resolve all of these problems.
 
+## Distro Packages
+
+The Gram project includes scripts to build binary packages for various targets, including `.deb`, `.rpm` and `AppImage`. The driver for all these is the `scripts/bundle-linux`
+script which takes the following flags (among others):
+
+- `--deb` (requires [`cargo-deb`](https://github.com/kornelski/cargo-deb))
+- `--rpm` (requires [`cargo-generate-rpm`](https://github.com/cat-in-136/cargo-generate-rpm))
+- `--appimage` (requires [`pkg2appimage`](https://github.com/AppImageCommunity/pkg2appimage))
+
+Adding any of these will build the corresponding package. Note that the `AppImage` is created from the `.deb.` package so while you can only provide the `--appimage` flag
+it will automatically build a `.deb` as well.
+
+Note that each of these package builds requires an additional dependency as noted above.
+
 ## Flatpak
 
 > Gram's current Flatpak integration exits the sandbox on startup. Workflows that rely on Flatpak's sandboxing may not work as expected.
@@ -133,9 +148,10 @@ Our (Gram's) intention is to resolve all of these problems.
 To build & install the Flatpak package locally follow the steps below:
 
 1. Install Flatpak for your distribution as outlined [here](https://flathub.org/setup).
-2. Run the `script/flatpak/deps` script to install the required dependencies.
-3. Run `script/flatpak/bundle-flatpak`.
-4. Now the package has been installed and has a bundle available at `target/release/{app-id}.flatpak`.
+2. Run `script/linux` to install Linux dependencies.
+3. Run `script/flatpak/deps` script to install the required dependencies.
+4. Run `script/flatpak/bundle-flatpak`.
+5. Now the package has been installed and has a bundle available at `target/release/{app-id}.flatpak`.
 
 ## Memory profiling
 
@@ -182,7 +198,6 @@ lot of CPU. It's not useful for debugging hangs or memory usage.
 ### Later
 
 - Build Gram with symbols:
-
   - Check out the commit found previously and modify `Cargo.toml`.
   - Apply the following diff, then make a release build.
 

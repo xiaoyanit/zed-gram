@@ -1,6 +1,7 @@
 [package]
 name = "multi_buffer"
-version = "0.1.0"
+version.workspace = true
+repository.workspace = true
 edition.workspace = true
 publish.workspace = true
 license = "GPL-3.0-or-later"
@@ -50,7 +51,6 @@ gpui = { workspace = true, features = ["test-support"] }
 indoc.workspace = true
 language = { workspace = true, features = ["test-support"] }
 pretty_assertions.workspace = true
-project = { workspace = true, features = ["test-support"] }
 rand.workspace = true
 settings = { workspace = true, features = ["test-support"] }
 text = { workspace = true, features = ["test-support"] }

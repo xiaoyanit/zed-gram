@@ -100,7 +100,6 @@ To disable this behavior use:
   // "project_panel": {"button": false },
   // "outline_panel": {"button": false },
   // "git_panel": {"button": false },
-  // "notification_panel": {"button": false },
   // "debugger": {"button": false },
   // "diagnostics": {"button": false },
   // "search": {"button": false },
@@ -117,7 +116,6 @@ To disable this behavior use:
     "show_project_items": true,     // Show/hide project host and name
     "show_onboarding_banner": true, // Show/hide onboarding banners
     "show_user_picture": true,      // Show/hide user avatar
-    "show_sign_in": true,           // Show/hide sign-in button
     "show_menus": false             // Show/hide menus
   },
 ```
@@ -222,6 +220,12 @@ TBD: Centered layout related settings
     "active_line_width": 1,           // Width of active guide in pixels [1-10]
     "coloring": "fixed",              // disabled, fixed, indent_aware
     "background_coloring": "disabled" // disabled, indent_aware
+  },
+
+  // Smooth scrolling
+  "smooth_scroll": {
+    "enabled": false // Whether to animate scrolling with a smooth easing effect. Disabled by default.
+    "duration": 160 // Duration of the scrolling animation (ms)
   },
 
   "sticky_scroll": {
@@ -381,6 +385,8 @@ TBD: Centered layout related settings
   "lsp_document_colors": "inlay",        // none, inlay, border, background
   // When to show the scrollbar in the completion menu.
   "completion_menu_scrollbar": "never", // auto, system, always, never
+  // What should the Supertab action do when not completing?
+  "supertab_fallback": "tab", // tab, indent
   // Turn on colorization of brackets in editors (configurable per language)
   "colorize_brackets": true,
 ```

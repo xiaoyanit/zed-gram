@@ -1242,6 +1242,7 @@ impl BufferDiff {
         language: Option<Arc<Language>>,
         cx: &App,
     ) -> Task<BufferDiffUpdate> {
+        let base_text = base_text.map(|t| text::LineEnding::normalize_arc(t));
         let prev_base_text = self.base_text(cx).as_rope().clone();
         let diff_options = build_diff_options(
             None,
@@ -1656,7 +1657,7 @@ mod tests {
     use super::*;
     use gpui::TestAppContext;
     use pretty_assertions::{assert_eq, assert_ne};
-    use rand::{Rng as _, rngs::StdRng};
+    use rand::{RngExt as _, rngs::StdRng};
     use text::{Buffer, BufferId, ReplicaId, Rope};
     use unindent::Unindent as _;
     use util::test::marked_text_ranges;

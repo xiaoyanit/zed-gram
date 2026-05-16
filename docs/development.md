@@ -6,32 +6,33 @@ See the platform-specific instructions for building Gram from source:
 - [Linux](./development/linux.md)
 - [Windows](./development/windows.md)
 
-## Keychain access
+## System Requirements
 
-Gram stores secrets in the system keychain.
+Rust is notoriously memory hungry, and Gram is a huge Rust project. The minimum
+requirement for compiling the project seems to be somewhere around 16GB of RAM,
+and at least 8GB available for compilation.
 
-However, when running a development build of Gram on macOS (and perhaps other
-platforms) trying to access the keychain results in a lot of keychain prompts
-that require entering your password over and over.
+Linking is the part of the process which takes the most RAM, and alternative
+linkers may offer better performance and lower RAM usage. Check the platform
+specific instructions for more details on compiling with an alternative linker
+like `wild` or `mold`.
 
-On macOS this is caused by the development build not having a stable identity.
-Even if you choose the "Always Allow" option, the OS will still prompt you for
-your password again the next time something changes in the binary.
+If you have a lot of CPU cores, Rust will try to use all of them and may
+require even more RAM as a consequence. You can limit the level of concurrency
+by setting the `CARGO_BUILD_JOBS` environment variable. For example, if you have
+16 CPU cores available, Cargo will run up to 16 jobs in parallel. By setting
+`CARGO_BUILD_JOBS=8` you can reduce RAM usage by only running up to 8 jobs in
+parallel.
 
-This quickly becomes annoying and impedes development speed.
+To build with less than 12GB of RAM, try setting these environment variables:
 
-That is why, by default, when running a development build of Gram an alternative
-credential provider is used in order to bypass the system keychain.
-
-> Note: This is **only** the case for development builds. For all non-development
-> release channels the system keychain is always used.
-
-If you need to test something out using the real system keychain in a
-development build, run Gram with the following environment variable set:
-
+```sh
+MAKEOPTS="-j2 -l2"
+CARGO_BUILD_JOBS=1
 ```
-GRAM_DEVELOPMENT_USE_KEYCHAIN=1
-```
+
+It's also possible that using an alternative linker like `wild` or `mold` may
+use less memory.
 
 ## Performance Measurements
 

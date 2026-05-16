@@ -1,101 +1,187 @@
 #!/usr/bin/env bash
 
 set -euxo pipefail
+shopt -s extglob
 
-# Function for displaying help info
 help_info() {
-  echo "
+    echo "
 Usage: ${0##*/} [options]
-Build a release .tar.gz for Linux.
+Build Linux packages for Gram.
+
+At least one of --tarball, --deb, --AppImage, --arch or --rpm must be specified.
 
 Options:
-  -h, --help     Display this help and exit.
-  --flatpak      Set GRAM_BUNDLE_TYPE=flatpak so that this can be included in system info
+  -h, --help          Display this help and exit
+  --no-build          Skip building binaries (assume they're already built)
+  --no-build-remote   Skip building the remote_server binary
+  --flatpak           Set GRAM_BUNDLE_TYPE=flatpak so that this can be included in system info
+  --tarball           Build a release .tar.gz archive
+  --deb               Build a .deb package
+  --rpm               Build a .rpm package
+  --arch              Build an Arch package
+  --appimage          Build an AppImage
   "
 }
 
-# Parse all arguments manually
+DO_BUILD=true
+BUILD_REMOTE=true
+DO_TARBALL=false
+DO_DEB=false
+DO_APPIMAGE=false
+DO_RPM=false
+DO_ARCH=false
+
 while [[ $# -gt 0 ]]; do
     case $1 in
-        -h|--help)
-            help_info
-            exit 0
-            ;;
-        --flatpak)
-            export GRAM_BUNDLE_TYPE=flatpak
-            shift
-            ;;
-        --)
-            shift
-            break
-            ;;
-        -*)
-            echo "Unknown option: $1" >&2
-            help_info
-            exit 1
-            ;;
-        *)
-            echo "Error: Unexpected argument: $1" >&2
-            help_info
-            exit 1
-            ;;
+    -h | --help)
+        help_info
+        exit 0
+        ;;
+    --flatpak)
+        export GRAM_BUNDLE_TYPE=flatpak
+        shift
+        ;;
+    --appimage)
+        export DO_APPIMAGE=true
+        export DO_DEB=true
+        shift
+        ;;
+    --no-build)
+        DO_BUILD=false
+        BUILD_REMOTE=false
+        shift
+        ;;
+    --no-build-remote)
+        BUILD_REMOTE=false
+        shift
+        ;;
+    --tarball)
+        DO_TARBALL=true
+        shift
+        ;;
+    --deb)
+        DO_DEB=true
+        shift
+        ;;
+    --rpm)
+        DO_RPM=true
+        shift
+        ;;
+    --arch)
+        DO_ARCH=true
+        shift
+        ;;
+    --)
+        shift
+        break
+        ;;
+    -*)
+        echo "Unknown option: $1" >&2
+        help_info
+        exit 1
+        ;;
+    *)
+        echo "Error: Unexpected argument: $1" >&2
+        help_info
+        exit 1
+        ;;
     esac
 done
 
+# Throw error if no arguments given
+if [[ "$DO_TARBALL" == "false" && "$DO_DEB" == "false" && "$DO_RPM" == "false" && "$DO_APPIMAGE" == "false" && "$DO_ARCH" == "false" ]]; then
+    echo "Error: At least one of --tarball, --deb, --appimage, --arch or --rpm must be specified." >&2
+    help_info
+    exit 1
+fi
+
+# Check if cargo-deb is installed
+if [ "${DO_DEB}" == "true" ]; then
+    cargo deb --help >/dev/null 2>&1 || (echo "cargo-deb is not installed" && exit 1)
+fi
+
+# Check if cargo-generate-rpm is installed
+if [ "${DO_RPM}" == "true" ]; then
+    cargo generate-rpm --help >/dev/null 2>&1 || (echo "cargo-generate-rpm is not installed" && exit 1)
+fi
+
+# Check if pkg2appimage (https://github.com/AppImageCommunity/pkg2appimage) is installed
+if [ "${DO_APPIMAGE}" == "true" ]; then
+    gram_dir=$(pwd)
+    export gram_dir
+    PKG2APPIMAGE_CMD="${PKG2APPIMAGE_PATH:-$(command -v pkg2appimage || true)}"
+    if [ -z "${PKG2APPIMAGE_CMD}" ]; then
+        echo "Error: pkg2appimage not found. Set PKG2APPIMAGE_PATH or install pkg2appimage from here: https://github.com/AppImageCommunity/pkg2appimage" >&2
+        exit 1
+    fi
+fi
+
+# Check if on Arch Linux
+if [ "${DO_ARCH}" == "true" ]; then
+    if ! grep -q "Arch Linux" /etc/os-release; then
+        echo "Building an Arch package will only work on Arch Linux" && exit 1
+    fi
+fi
+
 export GRAM_BUNDLE=true
+
+arch=$(uname -m)
 
 # work around incompatibility with newer GCC:
 # https://github.com/zed-industries/zed/issues/24880
-if gcc --version | grep -q '14.'; then
-  echo "Handle GCC version 14+ when compiling remote server..."
-  export AWS_LC_SYS_CC=clang
-  export REMOTE_SERVER_TARGET=x86_64-unknown-linux-gnu
+currentversion="$(gcc -dumpversion)"
+requiredversion="14"
+version_info=$(rustc --version --verbose)
+host_line=$(echo "$version_info" | grep host)
+target_triple=${host_line#*: }
+export target_triple
+if [ "$(printf '%s\n' "$requiredversion" "$currentversion" | sort -V | head -n1)" = "$requiredversion" ]; then
+    echo "Handle GCC version 14+ when compiling remote server..."
+    export AWS_LC_SYS_CC=clang
+    export REMOTE_SERVER_TARGET=$target_triple
 fi
 
 channel=$(<crates/gram/RELEASE_CHANNEL)
 target_dir="${CARGO_TARGET_DIR:-target}"
 
 version="$(script/get-crate-version gram)"
-# Set RELEASE_VERSION so it's compiled into GPUI and it knows about the version.
-export RELEASE_VERSION="${version}"
+RELEASE_VERSION="${version}"
+export RELEASE_VERSION
 
-commit=$(git rev-parse HEAD | cut -c 1-7)
-
-version_info=$(rustc --version --verbose)
-host_line=$(echo "$version_info" | grep host)
-target_triple=${host_line#*: }
 musl_triple=${target_triple%-gnu}-musl
 remote_server_triple=${REMOTE_SERVER_TARGET:-"${musl_triple}"}
-rustup_installed=false
+
 if command -v rustup >/dev/null 2>&1; then
-    rustup_installed=true
+    rustup target add "$remote_server_triple"
 fi
 
 # Generate the licenses first, so they can be baked into the binaries
 script/generate-licenses
 
-if "$rustup_installed"; then
-    rustup target add "$remote_server_triple"
+if command -v clang &>/dev/null; then
+    CC=${CC:+$(which clang)}
+    export CC
 fi
 
-export CC=$(which clang)
-
-# Build binary in release mode
-export RUSTFLAGS="${RUSTFLAGS:-} -C link-args=-Wl,--disable-new-dtags,-rpath,\$ORIGIN/../lib"
-cargo build --release --target "${target_triple}" --package gram --package cli
-# Build remote_server in separate invocation to prevent feature unification from other crates
-# from influencing dynamic libraries required by it.
-if [[ "$remote_server_triple" == "$musl_triple" ]]; then
-    export RUSTFLAGS="${RUSTFLAGS:-} -C target-feature=+crt-static"
+if [ "$DO_BUILD" = "true" ]; then
+    RUSTFLAGS="${RUSTFLAGS:-} -C link-args=-Wl,--disable-new-dtags,-rpath,\$ORIGIN/../lib"
+    export RUSTFLAGS
+    cargo build --release --target "${target_triple}" --package gram --package cli
+    # Build remote_server separately to prevent feature unification from other crates
+    # from influencing dynamic libraries required by it.
+    if [[ "$remote_server_triple" == "$musl_triple" ]]; then
+        RUSTFLAGS="${RUSTFLAGS:-} -C target-feature=+crt-static"
+        if command -v mold &>/dev/null; then
+            RUSTFLAGS="${RUSTFLAGS} -C linker=clang -C link-arg=-fuse-ld=mold"
+        fi
+        export RUSTFLAGS
+    fi
+    if [ "$BUILD_REMOTE" = "true" ]; then
+        cargo build --release --target "${remote_server_triple}" --package remote_server
+    fi
 fi
-cargo build --release --target "${remote_server_triple}" --package remote_server
 
-# Strip debug symbols and save them
-objcopy --strip-debug "${target_dir}/${target_triple}/release/gram"
-objcopy --strip-debug "${target_dir}/${target_triple}/release/cli"
-objcopy --strip-debug "${target_dir}/${remote_server_triple}/release/remote_server"
-
-# Ensure that remote_server does not depend on libssl nor libcrypto, as we got rid of these deps.
+# Ensure that remote_server does not depend on libssl nor libcrypto
 if ldd "${target_dir}/${remote_server_triple}/release/remote_server" | grep -q 'libcrypto\|libssl'; then
     if [[ "$remote_server_triple" == *-musl ]]; then
         echo "Error: remote_server still depends on libssl or libcrypto" && exit 1
@@ -104,63 +190,95 @@ if ldd "${target_dir}/${remote_server_triple}/release/remote_server" | grep -q '
     fi
 fi
 
-suffix=""
-if [ "$channel" != "stable" ]; then
-  suffix="-$channel"
-fi
-
-# Move everything that should end up in the final package
-# into a temp directory.
-temp_dir=$(mktemp -d)
-gram_dir="${temp_dir}/gram$suffix.app"
-
-# Binary
-mkdir -p "${gram_dir}/bin" "${gram_dir}/libexec"
-cp "${target_dir}/${target_triple}/release/gram" "${gram_dir}/libexec/gram-editor"
-cp "${target_dir}/${target_triple}/release/cli" "${gram_dir}/bin/gram"
-
-# Libs
-find_libs() {
-    ldd ${target_dir}/${target_triple}/release/gram |\
-        cut -d' ' -f3 |\
-        grep -v '\<\(libstdc++.so\|libc.so\|libgcc_s.so\|libm.so\|libpthread.so\|libdl.so\|libasound.so\)'
-}
-
-mkdir -p "${gram_dir}/lib"
-rm -rf "${gram_dir}/lib/*"
-cp $(find_libs) "${gram_dir}/lib"
-
-# Icons
-mkdir -p "${gram_dir}/share/icons/hicolor/512x512/apps"
-cp "crates/gram/resources/app-icon$suffix.png" "${gram_dir}/share/icons/hicolor/512x512/apps/gram.png"
-mkdir -p "${gram_dir}/share/icons/hicolor/1024x1024/apps"
-cp "crates/gram/resources/app-icon$suffix@2x.png" "${gram_dir}/share/icons/hicolor/1024x1024/apps/gram.png"
-
-# .desktop
 export DO_STARTUP_NOTIFY="true"
 export APP_CLI="gram"
-export APP_ICON="gram"
+export APP_ICON="app.liten.Gram"
 export APP_ARGS="%U"
 if [[ "$channel" == "dev" ]]; then
-  export APP_NAME="Gram Dev"
+    export APP_NAME="Gram Dev"
 else
-  export APP_NAME="Gram"
+    export APP_NAME="Gram"
 fi
 
-mkdir -p "${gram_dir}/share/applications"
-envsubst < "crates/gram/resources/gram.desktop.in" > "${gram_dir}/share/applications/gram$suffix.desktop"
-chmod +x "${gram_dir}/share/applications/gram$suffix.desktop"
+suffix=""
+if [ "$channel" != "stable" ]; then
+    suffix="-$channel"
+fi
 
-# Copy generated licenses so they'll end up in archive too
-cp "assets/licenses.md" "${gram_dir}/licenses.md"
+# Strip debug symbols (keeps symbol table for backtraces)
+if [ -f "${target_dir}/${target_triple}/release/gram" ]; then
+    objcopy --strip-debug "${target_dir}/${target_triple}/release/gram"
+fi
+if [ -f "${target_dir}/${target_triple}/release/cli" ]; then
+    objcopy --strip-debug "${target_dir}/${target_triple}/release/cli"
+fi
+if [ -f "${target_dir}/${remote_server_triple}/release/remote_server" ]; then
+    objcopy --strip-debug "${target_dir}/${remote_server_triple}/release/remote_server"
+fi
 
-# Create archive out of everything that's in the temp directory
-arch=$(uname -m)
-archive="gram-linux-${arch}.tar.gz"
+# Bundle tarball
+if [ "$DO_TARBALL" = "true" ]; then
+    temp_dir=$(mktemp -d)
+    gram_dir="${temp_dir}/gram${suffix}.app"
 
-rm -rf "${archive}"
-remove_match="gram(-[a-zA-Z0-9]+)?-linux-$(uname -m)\.tar\.gz"
-ls "${target_dir}/release" | grep -E ${remove_match} | xargs -d "\n" -I {} rm -f "${target_dir}/release/{}" || true
-tar -czvf "${target_dir}/release/$archive" -C ${temp_dir} "gram$suffix.app"
+    mkdir -p "${gram_dir}/bin" "${gram_dir}/libexec"
+    cp "${target_dir}/${target_triple}/release/gram" "${gram_dir}/libexec/gram-editor"
+    cp "${target_dir}/${target_triple}/release/cli" "${gram_dir}/bin/gram"
 
-gzip -f --stdout --best "${target_dir}/${remote_server_triple}/release/remote_server" > "${target_dir}/gram-remote-server-linux-${arch}.gz"
+    mkdir -p "${gram_dir}/lib"
+    ldd "${target_dir}/${target_triple}/release/gram" \
+        | grep '^\s*.\+ => .\+ (.\+)$' \
+        | sed -e 's,\s*.\+ => \(.\+\) (.\+),\1,g' \
+        | grep -v '\<\(libstdc++.so\|libc.so\|libgcc_s.so\|libm.so\|libpthread.so\|libdl.so\)' \
+        | xargs -I{} cp {} "${gram_dir}/lib/"
+
+    mkdir -p "${gram_dir}/share/icons/hicolor/scalable/apps"
+    mkdir -p "${gram_dir}/share/icons/hicolor/symbolic/apps"
+    cp "crates/gram/resources/app.liten.Gram.svg" "${gram_dir}/share/icons/hicolor/scalable/apps/app.liten.Gram.svg"
+    cp "crates/gram/resources/app.liten.Gram-symbolic.svg" "${gram_dir}/share/icons/hicolor/symbolic/apps/app.liten.Gram-symbolic.svg"
+
+    mkdir -p "${gram_dir}/share/applications"
+    envsubst <"crates/gram/resources/gram.desktop.in" >"${gram_dir}/share/applications/gram${suffix}.desktop"
+    chmod +x "${gram_dir}/share/applications/gram${suffix}.desktop"
+
+    cp "assets/licenses.md" "${gram_dir}/licenses.md"
+
+    archive="gram-linux-${arch}.tar.gz"
+    rm -f "${target_dir}"/release/gram?(+([-[:alnum:]]))-linux-"$(uname -m)".tar.gz
+    tar -czvf "${target_dir}/release/${archive}" -C "${temp_dir}" "gram${suffix}.app"
+
+    if [ "$BUILD_REMOTE" = "true" ]; then
+        gzip -f --stdout --best "${target_dir}/${remote_server_triple}/release/remote_server" \
+            >"${target_dir}/gram-remote-server-linux-${arch}.gz"
+    fi
+fi
+
+# Bundle .deb package
+if [ "$DO_DEB" = "true" ]; then
+    envsubst <"crates/gram/resources/gram.desktop.in" >"crates/gram/resources/gram.desktop"
+    CARGO_TARGET_DIR="${target_dir}/${target_triple}" cargo deb -p gram --no-build --compress-type xz
+
+    # Bundle AppImage from .deb package
+    if [ "$DO_APPIMAGE" = "true" ]; then
+        envsubst <"crates/gram/resources/appimage/recipe.yaml.in" >"/tmp/recipe.yaml"
+        $PKG2APPIMAGE_CMD "/tmp/recipe.yaml"
+        mkdir -p "target/${target_triple}/AppImage"
+        mv out/Gram*.AppImage -t "target/${target_triple}/AppImage/"
+        rm -r out gram .AppDir
+    fi
+fi
+
+# Bundle .rpm package
+if [ "$DO_RPM" = "true" ]; then
+    envsubst <"crates/gram/resources/gram.desktop.in" >"crates/gram/resources/gram.desktop"
+    cargo generate-rpm -p crates/gram --target-dir "${target_dir}/${target_triple}" --payload-compress "${GRAM_RPM_COMPRESSION:=zstd}"
+fi
+
+# Bundle Arch package
+if [ "$DO_ARCH" = "true" ]; then
+    envsubst "$RELEASE_VERSION" <"crates/gram/resources/arch/PKGBUILD.in" >"crates/gram/resources/arch/PKGBUILD"
+    updpkgsums crates/gram/resources/arch/PKGBUILD
+    makepkg -sc -D crates/gram/resources/arch
+    mkdir -p "${target_dir}/${target_triple}"/arch
+    cp crates/gram/resources/arch/gram-bin*pkg.tar.zst "${target_dir}/${target_triple}"/arch
+fi

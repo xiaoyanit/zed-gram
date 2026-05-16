@@ -1,8 +1,116 @@
 # Gram on Linux
 
-## Standard Installation
+## Distro Packages
 
-Gram is open source, and [you can install from source](./development/linux.md).
+The preferred way to install is via adding a Gram repository file and installing
+from it. This provides the user with automatic updates once new packages are
+released. See instructions below. Alternatively, Gram provides prebuilt `.deb`
+and `.rpm` packages as release assets which can be downloaded at [Gram releases](https://codeberg.org/GramEditor/gram/releases).
+
+### Debian/Ubuntu
+
+```sh
+# Add the repository key
+sudo curl https://codeberg.org/api/packages/GramEditor/debian/repository.key -o /etc/apt/keyrings/forgejo-GramEditor.asc
+# Add the repository file
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/forgejo-GramEditor.asc] https://codeberg.org/api/packages/GramEditor/debian gram release" | sudo tee -a /etc/apt/sources.list.d/gram.list
+# Update package cache and install
+sudo apt update && sudo apt install gram
+```
+
+Requires Debian 12 (Bookworm)/Ubuntu 24.04 (noble) or later.
+
+### Fedora/RHEL/Rocky/Alma
+
+```sh
+# Add repository file
+sudo dnf config-manager addrepo --from-repofile="https://codeberg.org/api/packages/GramEditor/rpm.repo"
+# Install
+sudo dnf install gram
+```
+
+**Note**: At the time of this writing RPM package signing does not work. In order to be able to install Gram you need to set `gpgcheck=0` inside `/etc/yum.repos.d/rpm.repo`.
+
+Requires Fedora 42/RHEL 10.1/Rocky 10.1/Alma 10.1 or later.
+
+### OpenSUSE
+
+```sh
+sudo zypper addrepo https://codeberg.org/api/packages/GramEditor/rpm.repo
+sudo zypper install gram
+```
+
+**Note**: At the time of this writing RPM package signing does not work. In order to be able to install Gram you need to set `gpgcheck=0` inside `/etc/yum.repos.d/rpm.repo`.
+
+Requires Leap 16 (or Tumbleweed/Slowroll) or later.
+
+### Arch
+
+Arch Linux publishes official packages for Gram in their [extra](https://archlinux.org/packages/extra/x86_64/gram/) repository.
+
+```sh
+sudo pacman -S gram
+```
+
+Alternatively, to build and install a development snapshot from the latest Git HEAD, build the VCS package from the aur: [`gram-git`](https://aur.archlinux.org/packages/gram-git).
+If you install packages from the AUR, it is your responsibility to verify their integrity yourself.
+
+### Alpine
+
+Alpine Linux publishes official packages for Gram in their [testing](https://pkgs.alpinelinux.org/package/edge/testing/x86_64/gram) repository.
+Follow the [instructions](https://wiki.alpinelinux.org/wiki/Repositories#Using_testing_repository) to enable the testing repository, then run
+
+```sh
+doas apk add gram@testing
+```
+
+### Gentoo GNU/Linux
+
+Gentoo provided by Gram's overlay.
+
+```sh
+# replace doas if you using sudo
+doas eselect repository add gram git https://codeberg.org/GramEditor/gram-gentoo.git
+doas emerge --sync gram
+doas emerge -av app-editors/gram
+```
+
+**Note**: For more information about Gentoo package and installation ways go to
+[Gram's overlay repo](https://codeberg.org/GramEditor/gram-gentoo).
+
+## Flatpak
+
+Gram provides a prebuilt flatpak as a release asset. It can be downloaded from
+at [Gram releases](https://codeberg.org/GramEditor/gram/releases) and installed
+by running:
+
+```sh
+flatpak install /path/to/app.liten.Gram-x86_64-${version}.flatpak
+```
+
+## From Tarball
+
+If there is a tarball available for your architecture at the
+[Gram Codeberg](https://codeberg.org/GramEditor/gram/releases) repository, you
+can follow these instructions:
+
+1. Download the [install.sh](https://codeberg.org/GramEditor/gram/raw/branch/main/script/install.sh) script.
+2. Run the script.
+
+```sh
+./install.sh
+```
+
+This will download latest release of Gram and install Gram to `$HOME/.local`.
+To install system-wide, use the `--prefix PREFIX` argument:
+
+```sh
+./install.sh --prefix /usr/local ./gram-linux-x86_64-1.1.0.tar.gz
+```
+
+## From Source
+
+Gram is open source, and you can install from source. See [developer notes](./development/linux.md) for instructions.
 
 ## Troubleshooting
 
@@ -14,7 +122,7 @@ Gram requires a GPU to run effectively. Under the hood, it uses [Vulkan](https:/
 
 If you see a notification saying `Gram failed to open a window: NoSupportedDeviceFound` this means that Vulkan cannot find a compatible GPU. Try running [vkcube](https://github.com/krh/vkcube) (usually available as part of the `vulkaninfo` or `vulkan-tools` package on various distributions) to troubleshoot where the issue is coming from like so:
 
-```
+```text
 vkcube
 ```
 
@@ -24,17 +132,17 @@ This should output a line describing your current graphics setup and show a rota
 
 You can find out which graphics card Gram is using by looking in the Gram log (`~/.local/share/gram/logs/Gram.log`) for `Using GPU: ...`.
 
-If you see errors like `ERROR_INITIALIZATION_FAILED` or `GPU Crashed` or `ERROR_SURFACE_LOST_KHR` then you may be able to work around this by installing different drivers for your GPU, or by selecting a different GPU to run on. (See [#14225](https://github.com/gram-industries/gram/issues/14225))
+If you see errors like `ERROR_INITIALIZATION_FAILED` or `GPU Crashed` or `ERROR_SURFACE_LOST_KHR` then you may be able to work around this by installing different drivers for your GPU, or by selecting a different GPU to run on. (See [#14225](https://github.com/zed-industries/zed/issues/14225))
 
 On some systems the file `/etc/prime-discrete` can be used to enforce the use of a discrete GPU using [PRIME](https://wiki.archlinux.org/title/PRIME). Depending on the details of your setup, you may need to change the contents of this file to "on" (to force discrete graphics) or "off" (to force integrated graphics).
 
 On others, you may be able to the environment variable `DRI_PRIME=1` when running Gram to force the use of the discrete GPU.
 
-If you're using an AMD GPU and Gram crashes when selecting long lines, try setting the `GRAM_PATH_SAMPLE_COUNT=0` environment variable. (See [#26143](https://github.com/gram-industries/gram/issues/26143))
+If you're using an AMD GPU and Gram crashes when selecting long lines, try setting the `GRAM_PATH_SAMPLE_COUNT=0` environment variable. (See [#26143](https://github.com/zed-industries/zed/issues/26143))
 
-If you're using an AMD GPU, you might get a 'Broken Pipe' error. Try using the RADV or Mesa drivers. (See [#13880](https://github.com/gram-industries/gram/issues/13880))
+If you're using an AMD GPU, you might get a 'Broken Pipe' error. Try using the RADV or Mesa drivers. (See [#13880](https://github.com/zed-industries/zed/issues/13880))
 
-If you are using `amdvlk`, the default open-source AMD graphics driver, you may find that Gram consistently fails to launch. This is a known issue for some users, for example on Omarchy (see issue [#28851](https://github.com/gram-industries/gram/issues/28851)). To fix this, you will need to use a different driver. We recommend removing the `amdvlk` and `lib32-amdvlk` packages and installing `vulkan-radeon` instead (see issue [#14141](https://github.com/gram-industries/gram/issues/14141)).
+If you are using `amdvlk`, the default open-source AMD graphics driver, you may find that Gram consistently fails to launch. This is a known issue for some users, for example on Omarchy (see issue [#28851](https://github.com/zed-industries/zed/issues/28851)). To fix this, you will need to use a different driver. We recommend removing the `amdvlk` and `lib32-amdvlk` packages and installing `vulkan-radeon` instead (see issue [#14141](https://github.com/zed-industries/zed/issues/14141)).
 
 For more information, the [Arch guide to Vulkan](https://wiki.archlinux.org/title/Vulkan) has some good steps that translate well to most distributions.
 
@@ -48,13 +156,13 @@ You can use the `GRAM_DEVICE_ID={device_id}` environment variable to specify the
 
 You can obtain the device ID of your GPU by running `lspci -nn | grep VGA` which will output each GPU on one line like:
 
-```
+```sh
 08:00.0 VGA compatible controller [0300]: NVIDIA Corporation GA104 [GeForce RTX 3070] [10de:2484] (rev a1)
 ```
 
 where the device ID here is `2484`. This value is in hexadecimal, so to force Gram to use this specific GPU you would set the environment variable like so:
 
-```
+```sh
 GRAM_DEVICE_ID=0x2484 gram
 ```
 
@@ -84,7 +192,7 @@ To generate a clean log file for debugging graphics issues, run:
 
 ```sh
 truncate -s 0 ~/.local/share/gram/logs/Gram.log # Clear the log file
-GRAM_LOG=blade_graphics=info gram .
+GRAM_LOG=wgpu=info gram .
 cat ~/.local/share/gram/logs/Gram.log
 # copy the output
 ```
@@ -92,42 +200,9 @@ cat ~/.local/share/gram/logs/Gram.log
 Or, if you have the Gram cli setup, you can do
 
 ```sh
-GRAM_LOG=blade_graphics=info /path/to/gram/cli --foreground .
+GRAM_LOG=wgpu=info /path/to/gram/cli --foreground .
 # copy the output
 ```
-
-### I can't open any files
-
-### Clicking links isn't working
-
-These features are provided by XDG desktop portals, specifically:
-
-- `org.freedesktop.portal.FileChooser`
-- `org.freedesktop.portal.OpenURI`
-
-Some window managers, such as `Hyprland`, don't provide a file picker by default. See [this list](https://wiki.archlinux.org/title/XDG_Desktop_Portal#List_of_backends_and_interfaces) as a starting point for alternatives.
-
-### Gram isn't remembering my API keys
-
-### Gram isn't remembering my login
-
-These feature also requires XDG desktop portals, specifically:
-
-- `org.freedesktop.portal.Secret` or
-- `org.freedesktop.Secrets`
-
-Gram needs a place to securely store secrets such as your Gram login cookie or your OpenAI API Keys and we use a system provided keychain to do this. Examples of packages that provide this are `gnome-keyring`, `KWallet` and `keepassxc` among others.
-
-### Could not start inotify
-
-Gram relies on inotify to watch your filesystem for changes. If you cannot start inotify then Gram will not work reliably.
-
-If you are seeing "too many open files" then first try `sysctl fs.inotify`.
-
-- You should see that max_user_instances is 128 or higher (you can change the limit with `sudo sysctl fs.inotify.max_user_instances=1024`). Gram needs only 1 inotify instance.
-- You should see that `max_user_watches` is 8000 or higher (you can change the limit with `sudo sysctl fs.inotify.max_user_watches=64000`). Gram needs one watch per directory in all your open projects + one per git repository + a handful more for settings, themes, keymaps, extensions.
-
-It is also possible that you are running out of file descriptors. You can check the limits with `ulimit` and update them by editing `/etc/security/limits.conf`.
 
 ### Forcing X11 scale factor
 
@@ -206,7 +281,7 @@ Replace `192` with your desired DPI value. This affects the system globally and 
 
 ### Font rendering parameters
 
-When using Blade rendering (Linux platforms and self-compiled builds with the Blade renderer enabled), Gram reads `GRAM_FONTS_GAMMA` and `GRAM_FONTS_GRAYSCALE_ENHANCED_CONTRAST` environment variables for the values to use for font rendering.
+On Linux, the `GRAM_FONTS_GAMMA` and `GRAM_FONTS_GRAYSCALE_ENHANCED_CONTRAST` environment variables are read for the values to use for font rendering.
 
 `GRAM_FONTS_GAMMA` corresponds to [getgamma](https://learn.microsoft.com/en-us/windows/win32/api/dwrite/nf-dwrite-idwriterenderingparams-getgamma) values.
 Allowed range [1.0, 2.2], other values are clipped.

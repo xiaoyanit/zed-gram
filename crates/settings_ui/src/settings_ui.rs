@@ -4,7 +4,6 @@ mod page_data;
 use anyhow::Result;
 use app_actions::{OpenProjectSettings, OpenSettings, OpenSettingsAt};
 use editor::{Editor, EditorEvent};
-use feature_flags::FeatureFlag;
 use fuzzy::StringMatchCandidate;
 use gpui::{
     Action, App, ClipboardItem, DEFAULT_ADDITIONAL_WINDOW_SIZE, Div, Entity, FocusHandle,
@@ -35,7 +34,9 @@ use ui::{
 };
 use ui_input::{NumberField, NumberFieldMode, NumberFieldType};
 use util::{ResultExt as _, paths::PathStyle, rel_path::RelPath};
-use workspace::{AppState, OpenOptions, OpenVisible, Workspace, client_side_decorations};
+use workspace::{
+    AppState, OpenOptions, OpenVisible, Workspace, WorkspaceSettings, client_side_decorations,
+};
 
 use crate::components::{
     EnumVariantDropdown, SettingsInputField, SettingsSectionHeader, font_picker, icon_theme_picker,
@@ -370,12 +371,6 @@ struct SettingsFieldMetadata {
     should_do_titlecase: Option<bool>,
 }
 
-pub struct SettingsUiFeatureFlag;
-
-impl FeatureFlag for SettingsUiFeatureFlag {
-    const NAME: &'static str = "settings-ui";
-}
-
 pub fn init(cx: &mut App) {
     init_renderers(cx);
 
@@ -443,6 +438,7 @@ fn init_renderers(cx: &mut App) {
         .add_basic_renderer::<settings::BottomDockLayout>(render_dropdown)
         .add_basic_renderer::<settings::OnLastWindowClosed>(render_dropdown)
         .add_basic_renderer::<settings::CloseWindowWhenNoItems>(render_dropdown)
+        .add_basic_renderer::<settings::TextRenderingMode>(render_dropdown)
         .add_basic_renderer::<settings::FontFamilyName>(render_font_picker)
         .add_basic_renderer::<settings::BaseKeymapContent>(render_dropdown)
         .add_basic_renderer::<settings::MultiCursorModifier>(render_dropdown)
@@ -483,8 +479,8 @@ fn init_renderers(cx: &mut App) {
         .add_basic_renderer::<u32>(render_editable_number_field)
         .add_basic_renderer::<u64>(render_editable_number_field)
         .add_basic_renderer::<usize>(render_editable_number_field)
-        .add_basic_renderer::<NonZero<usize>>(render_number_field)
-        .add_basic_renderer::<NonZeroU32>(render_number_field)
+        .add_basic_renderer::<NonZero<usize>>(render_editable_number_field)
+        .add_basic_renderer::<NonZeroU32>(render_editable_number_field)
         .add_basic_renderer::<settings::CodeFade>(render_editable_number_field)
         .add_basic_renderer::<settings::DelayMs>(render_editable_number_field)
         .add_basic_renderer::<gpui::FontWeight>(render_editable_number_field)
@@ -501,6 +497,7 @@ fn init_renderers(cx: &mut App) {
         .add_basic_renderer::<settings::ImageFileSizeUnit>(render_dropdown)
         .add_basic_renderer::<settings::StatusStyle>(render_dropdown)
         .add_basic_renderer::<settings::EncodingDisplayOptions>(render_dropdown)
+        .add_basic_renderer::<settings::StatusBarPosition>(render_dropdown)
         .add_basic_renderer::<settings::PaneSplitDirectionHorizontal>(render_dropdown)
         .add_basic_renderer::<settings::PaneSplitDirectionVertical>(render_dropdown)
         .add_basic_renderer::<settings::PaneSplitDirectionVertical>(render_dropdown)
@@ -518,8 +515,10 @@ fn init_renderers(cx: &mut App) {
         .add_basic_renderer::<settings::ShellDiscriminants>(render_dropdown)
         .add_basic_renderer::<settings::RelativeLineNumbers>(render_dropdown)
         .add_basic_renderer::<settings::WindowDecorations>(render_dropdown)
+        .add_basic_renderer::<settings::OptionAsAlt>(render_dropdown)
         .add_basic_renderer::<settings::FontSize>(render_editable_number_field)
         .add_basic_renderer::<settings::Decoration>(render_editable_number_field)
+        .add_basic_renderer::<settings::SupertabFallback>(render_dropdown)
         // please semicolon stay on next line
         ;
 }
@@ -594,7 +593,10 @@ pub fn open_settings_editor(
         let window_decorations = match std::env::var("GRAM_WINDOW_DECORATIONS") {
             Ok(val) if val == "server" => gpui::WindowDecorations::Server,
             Ok(val) if val == "client" => gpui::WindowDecorations::Client,
-            _ => gpui::WindowDecorations::Client,
+            _ => match WorkspaceSettings::get_global(cx).window_decorations {
+                settings::WindowDecorations::Server => gpui::WindowDecorations::Server,
+                settings::WindowDecorations::Client => gpui::WindowDecorations::Client,
+            },
         };
 
         cx.open_window(
@@ -1044,7 +1046,7 @@ fn render_settings_item(
     cx: &mut Context<'_, SettingsWindow>,
 ) -> Stateful<Div> {
     let (found_in_file, _) = setting_item.field.file_set_in(file.clone(), cx);
-    let file_set_in = SettingsUiFile::from_settings(found_in_file.clone());
+    let file_set_in = SettingsUiFile::from_settings(&found_in_file);
 
     h_flex()
         .id(setting_item.title)
@@ -1314,10 +1316,10 @@ impl SettingsUiFile {
         }
     }
 
-    fn from_settings(file: settings::SettingsFile) -> Option<Self> {
+    fn from_settings(file: &settings::SettingsFile) -> Option<Self> {
         Some(match file {
             settings::SettingsFile::User => SettingsUiFile::User,
-            settings::SettingsFile::Project(location) => SettingsUiFile::Project(location),
+            settings::SettingsFile::Project(location) => SettingsUiFile::Project(location.clone()),
             settings::SettingsFile::Server => SettingsUiFile::Server("todo: server name"),
             settings::SettingsFile::Default => return None,
             settings::SettingsFile::Global => return None,
@@ -2006,7 +2008,7 @@ impl SettingsWindow {
             all_files.push(settings::SettingsFile::User);
         }
         for file in all_files {
-            let Some(settings_ui_file) = SettingsUiFile::from_settings(file) else {
+            let Some(settings_ui_file) = SettingsUiFile::from_settings(&file) else {
                 continue;
             };
             if settings_ui_file.is_server() {
@@ -2024,10 +2026,14 @@ impl SettingsWindow {
                     });
 
                 let Some(directory_name) = directory_name else {
-                    log::error!(
-                        "No directory name found for settings file at worktree ID: {}",
-                        worktree_id
-                    );
+                    // don't bother logging unless we have something to say
+                    if let Some(display_name) = self.display_name(&settings_ui_file) {
+                        log::error!(
+                            "No directory name found for settings ui_file={:?} at worktree ID: {}",
+                            display_name,
+                            worktree_id
+                        );
+                    }
                     continue;
                 };
 
@@ -3611,35 +3617,6 @@ fn render_toggle_button<B: Into<bool> + From<bool> + Copy>(
         .into_any_element()
 }
 
-fn render_number_field<T: NumberFieldType + Send + Sync>(
-    field: SettingField<T>,
-    file: SettingsUiFile,
-    _metadata: Option<&SettingsFieldMetadata>,
-    window: &mut Window,
-    cx: &mut App,
-) -> AnyElement {
-    let (_, value) = SettingsStore::global(cx).get_value_from_file(file.to_settings(), field.pick);
-    let value = value.copied().unwrap_or_else(T::min_value);
-
-    let id = field
-        .json_path
-        .map(|p| format!("numeric_stepper_{}", p))
-        .unwrap_or_else(|| "numeric_stepper".to_string());
-
-    NumberField::new(id, value, window, cx)
-        .tab_index(0_isize)
-        .on_change({
-            move |value, _window, cx| {
-                let value = *value;
-                update_settings_file(file.clone(), field.json_path, cx, move |settings, _cx| {
-                    (field.write)(settings, Some(value));
-                })
-                .log_err(); // todo(settings_ui) don't log err
-            }
-        })
-        .into_any_element()
-}
-
 fn render_editable_number_field<T: NumberFieldType + Send + Sync>(
     field: SettingField<T>,
     file: SettingsUiFile,
@@ -3849,6 +3826,14 @@ fn render_icon_theme_picker(
                             field.json_path,
                             cx,
                             move |settings, _cx| {
+                                // if the setting for panel icons is disabled
+                                // by default, enable now
+                                let project_panel =
+                                    settings.project_panel.get_or_insert_with(Default::default);
+                                project_panel.file_icons =
+                                    Some(project_panel.file_icons.unwrap_or(true));
+                                project_panel.folder_icons =
+                                    Some(project_panel.folder_icons.unwrap_or(true));
                                 (field.write)(
                                     settings,
                                     Some(settings::IconThemeName(theme_name.into())),

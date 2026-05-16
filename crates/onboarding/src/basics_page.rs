@@ -19,11 +19,11 @@ use crate::{
     theme_preview::{ThemePreviewStyle, ThemePreviewTile},
 };
 
-const LIGHT_THEMES: [&str; 3] = ["Rosé Pine Dawn", "Melange Light", "Ayu Light"];
-const DARK_THEMES: [&str; 3] = ["Rosé Pine", "Melange Dark", "Ayu Dark"];
+const LIGHT_THEMES: [&str; 3] = ["Melange Light", "Rosé Pine Dawn", "Ayu Light"];
+const DARK_THEMES: [&str; 3] = ["Melange Dark", "Rosé Pine", "Ayu Dark"];
 const FAMILY_NAMES: [SharedString; 3] = [
-    SharedString::new_static("Rosé Pine"),
     SharedString::new_static("Melange"),
+    SharedString::new_static("Rosé Pine"),
     SharedString::new_static("Ayu"),
 ];
 
@@ -230,11 +230,12 @@ fn render_base_keymap_section(tab_index: &mut isize, cx: &mut App) -> impl IntoE
         BaseKeymap::SublimeText => Some(3),
         BaseKeymap::TextMate => Some(4),
         BaseKeymap::Atom => Some(5),
+        BaseKeymap::Minimal => Some(6),
         BaseKeymap::None => None,
     };
 
     return v_flex().gap_2().child(Label::new("Base Keymap")).child(
-        ToggleButtonGroup::two_rows(
+        ToggleButtonGroup::three_rows(
             "base_keymap_selection",
             [
                 ToggleButtonWithIcon::new("Emacs", IconName::EditorEmacs, |_, _, cx| {
@@ -257,6 +258,13 @@ fn render_base_keymap_section(tab_index: &mut isize, cx: &mut App) -> impl IntoE
                 ToggleButtonWithIcon::new("Atom", IconName::EditorAtom, |_, _, cx| {
                     write_keymap_base(BaseKeymap::Atom, cx);
                 }),
+            ],
+            [
+                ToggleButtonWithIcon::new("Minimal (for vim/helix)", IconName::Code, |_, _, cx| {
+                    write_keymap_base(BaseKeymap::Minimal, cx);
+                }),
+                ToggleButtonWithIcon::new("", IconName::Blank, |_, _, _cx| {}),
+                ToggleButtonWithIcon::new("", IconName::Blank, |_, _, _cx| {}),
             ],
         )
         .when_some(base_keymap, |this, base_keymap| {

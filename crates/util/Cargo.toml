@@ -1,6 +1,7 @@
 [package]
 name = "util"
-version = "0.1.0"
+version.workspace = true
+repository.workspace = true
 edition.workspace = true
 publish = false
 license = "Apache-2.0"
@@ -59,7 +60,6 @@ tendril = "0.4.3"
 
 [dev-dependencies]
 git2.workspace = true
-indoc.workspace = true
 rand.workspace = true
 util_macros.workspace = true
 pretty_assertions.workspace = true

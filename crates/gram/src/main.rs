@@ -4,7 +4,7 @@ mod reliability;
 use anyhow::{Context as _, Error, Result};
 use clap::Parser;
 use cli::FORCE_CLI_MODE_ENV_VAR_NAME;
-use client::{Client, ProxySettings, UserStore};
+use client::{Client, ProxySettings};
 use collections::HashMap;
 use crashes::InitCrashHandler;
 use db::kvp::KEY_VALUE_STORE;
@@ -139,7 +139,7 @@ fn fail_to_open_window(e: anyhow::Error, _cx: &mut App) {
                 process::exit(1);
             };
 
-            let notification_id = "se.ziran.Oops";
+            let notification_id = "app.liten.Oops";
             proxy
                 .add_notification(
                     notification_id,
@@ -185,7 +185,7 @@ pub fn main() {
         return;
     }
 
-    // `gram --nc` Makes gram operate in nc/netcat mode for use with MCP
+    // `gram --nc` Makes gram operate in nc/netcat mode
     if let Some(socket) = &args.nc {
         match nc::main(socket) {
             Ok(()) => return,
@@ -305,7 +305,7 @@ pub fn main() {
 
     let (open_listener, mut open_rx) = OpenListener::new();
 
-    let failed_single_instance_check = if *app_env_vars::GRAM_STATELESS
+    let failed_single_instance_check = if std::env::var("GRAM_STATELESS").is_ok()
         || *release_channel::RELEASE_CHANNEL == ReleaseChannel::Dev
     {
         false
@@ -474,7 +474,6 @@ pub fn main() {
 
         debug_adapter_extension::init(extension_host_proxy.clone(), cx);
         languages::init(languages.clone(), fs.clone(), node_runtime.clone(), cx);
-        let user_store = cx.new(|cx| UserStore::new(client.clone(), cx));
         let workspace_store = cx.new(|cx| WorkspaceStore::new(client.clone(), cx));
 
         language_extension::init(
@@ -498,8 +497,6 @@ pub fn main() {
             languages.clone(),
         );
 
-        Client::set_global(client.clone(), cx);
-
         gram::init(cx);
         project::Project::init(&client, cx);
         debugger_ui::init(cx);
@@ -512,7 +509,6 @@ pub fn main() {
         let app_state = Arc::new(AppState {
             languages,
             client: client.clone(),
-            user_store,
             fs: fs.clone(),
             build_window_options,
             workspace_store,
@@ -573,11 +569,9 @@ pub fn main() {
         theme_selector::init(cx);
         settings_profile_selector::init(cx);
         language_tools::init(cx);
-        notifications::init(app_state.client.clone(), app_state.user_store.clone(), cx);
         title_bar::init(cx);
         git_ui::init(cx);
         git_graph::init(cx);
-        feedback::init(cx);
         markdown_preview::init(cx);
         svg_preview::init(cx);
         onboarding::init(cx);
@@ -590,7 +584,6 @@ pub fn main() {
         which_key::init(cx);
 
         cx.observe_global::<SettingsStore>({
-            let http = app_state.client.http_client();
             move |cx| {
                 for &mut window in cx.windows().iter_mut() {
                     let background_appearance = cx.theme().window_background_appearance();
@@ -601,10 +594,17 @@ pub fn main() {
                         .ok();
                 }
 
-                let new_host = &client::ClientSettings::get_global(cx).server_url;
-                if &http.base_url() != new_host {
-                    http.set_base_url(new_host);
-                }
+                cx.set_text_rendering_mode(
+                    match WorkspaceSettings::get_global(cx).text_rendering_mode {
+                        settings::TextRenderingMode::PlatformDefault => {
+                            gpui::TextRenderingMode::PlatformDefault
+                        }
+                        settings::TextRenderingMode::Subpixel => gpui::TextRenderingMode::Subpixel,
+                        settings::TextRenderingMode::Grayscale => {
+                            gpui::TextRenderingMode::Grayscale
+                        }
+                    },
+                );
             }
         })
         .detach();
@@ -653,26 +653,20 @@ pub fn main() {
             })
         }
 
-        match open_rx
-            .try_next()
-            .ok()
-            .flatten()
-            .and_then(|request| OpenRequest::parse(request, cx).log_err())
+        if let Ok(recv) = open_rx.try_recv()
+            && let Some(request) = OpenRequest::parse(recv, cx).log_err()
         {
-            Some(request) => {
-                handle_open_request(request, app_state.clone(), cx);
-            }
-            None => {
-                cx.spawn({
-                    let app_state = app_state.clone();
-                    async move |cx| {
-                        if let Err(e) = restore_or_create_workspace(app_state, cx).await {
-                            fail_to_open_window_async(e, cx)
-                        }
+            handle_open_request(request, app_state.clone(), cx);
+        } else {
+            cx.spawn({
+                let app_state = app_state.clone();
+                async move |cx| {
+                    if let Err(e) = restore_or_create_workspace(app_state, cx).await {
+                        fail_to_open_window_async(e, cx)
                     }
-                })
-                .detach();
-            }
+                }
+            })
+            .detach();
         }
 
         let app_state = app_state.clone();
@@ -1198,20 +1192,16 @@ struct Args {
     #[arg(long, value_name = "USER@DISTRO")]
     wsl: Option<String>,
 
-    /// Instructs gram to run as a dev server on this machine. (not implemented)
-    #[arg(long)]
-    dev_server_token: Option<String>,
-
     /// Prints system specs.
     ///
-    /// Useful for submitting issues on GitHub when encountering a bug that
+    /// Useful for submitting issues on Codeberg when encountering a bug that
     /// prevents Gram from starting, so you can't run `gram: copy system specs to
     /// clipboard`
     #[arg(long)]
     system_specs: bool,
 
-    /// Used for the MCP Server, to remove the need for netcat as a dependency,
-    /// by having Gram act like netcat communicating over a Unix socket.
+    /// Used to remove the need for netcat as a dependency by having Gram act like netcat
+    /// communicating over a Unix socket.
     #[arg(long, hide = true)]
     nc: Option<String>,
 
@@ -1325,7 +1315,11 @@ fn watch_themes(fs: Arc<dyn fs::Fs>, cx: &mut App) {
     use std::time::Duration;
     cx.spawn(async move |cx| {
         let (mut events, _) = fs
-            .watch(paths::themes_dir(), Duration::from_millis(100))
+            .watch(
+                paths::themes_dir(),
+                Duration::from_millis(100),
+                fs::fs_watcher::WatcherMode::Native,
+            )
             .await;
 
         while let Some(paths) = events.next().await {
@@ -1357,7 +1351,13 @@ fn watch_languages(fs: Arc<dyn fs::Fs>, languages: Arc<LanguageRegistry>, cx: &m
             return;
         };
 
-        let (mut events, watcher) = fs.watch(&languages_src, Duration::from_millis(100)).await;
+        let (mut events, watcher) = fs
+            .watch(
+                &languages_src,
+                Duration::from_millis(100),
+                fs::fs_watcher::WatcherMode::Native,
+            )
+            .await;
 
         // add subdirectories since fs.watch is not recursive on Linux
         if let Some(mut paths) = fs.read_dir(&languages_src).await.log_err() {

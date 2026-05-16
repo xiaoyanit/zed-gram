@@ -1,93 +1,35 @@
-#[cfg(any(test, feature = "test-support"))]
-pub mod test;
-
-pub mod user;
-
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 use async_tungstenite::tungstenite::{error::Error as WebsocketError, http::StatusCode};
 use futures::{FutureExt, Stream, TryFutureExt as _, future::BoxFuture};
-use gpui::{App, AsyncApp, Entity, Global, Task, WeakEntity, actions};
+use gpui::{App, AsyncApp, Entity, Task, WeakEntity};
 use http_client::{HttpClientWithUrl, read_proxy_from_env};
 use parking_lot::RwLock;
 use postage::watch;
-use rand::prelude::*;
 use rpc::proto::{AnyTypedEnvelope, EnvelopedMessage, PeerId, RequestMessage};
 use serde::Deserialize;
 use settings::{RegisterSetting, Settings};
-use std::cmp;
 use std::{
     any::TypeId,
     future::Future,
     marker::PhantomData,
-    path::PathBuf,
     sync::{
-        Arc, LazyLock, Weak,
+        Arc, Weak,
         atomic::{AtomicU64, Ordering},
     },
-    time::{Duration, Instant},
+    time::Instant,
 };
 use thiserror::Error;
 use url::Url;
-use util::{ConnectionResult, ResultExt};
+use util::ResultExt;
 
 pub use rpc::*;
-pub use user::*;
 
-static GRAM_SERVER_URL: LazyLock<Option<String>> =
-    LazyLock::new(|| std::env::var("GRAM_SERVER_URL").ok());
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Clone, Copy)]
+pub struct ProjectId(pub u64);
 
-pub static IMPERSONATE_LOGIN: LazyLock<Option<String>> = LazyLock::new(|| {
-    std::env::var("GRAM_IMPERSONATE")
-        .ok()
-        .and_then(|s| if s.is_empty() { None } else { Some(s) })
-});
-
-pub static USE_WEB_LOGIN: LazyLock<bool> =
-    LazyLock::new(|| std::env::var("GRAM_WEB_LOGIN").is_ok());
-
-pub static ADMIN_API_TOKEN: LazyLock<Option<String>> = LazyLock::new(|| {
-    std::env::var("GRAM_ADMIN_API_TOKEN")
-        .ok()
-        .and_then(|s| if s.is_empty() { None } else { Some(s) })
-});
-
-pub static GRAM_APP_PATH: LazyLock<Option<PathBuf>> =
-    LazyLock::new(|| std::env::var("GRAM_APP_PATH").ok().map(PathBuf::from));
-
-pub static GRAM_ALWAYS_ACTIVE: LazyLock<bool> =
-    LazyLock::new(|| std::env::var("GRAM_ALWAYS_ACTIVE").is_ok_and(|e| !e.is_empty()));
-
-pub const INITIAL_RECONNECTION_DELAY: Duration = Duration::from_millis(500);
-pub const MAX_RECONNECTION_DELAY: Duration = Duration::from_secs(30);
-pub const CONNECTION_TIMEOUT: Duration = Duration::from_secs(20);
-
-actions!(
-    client,
-    [
-        /// Signs in to Gram account.
-        SignIn,
-        /// Signs out of Gram account.
-        SignOut,
-        /// Reconnects to the collaboration server.
-        Reconnect
-    ]
-);
-
-#[derive(Deserialize, RegisterSetting)]
-pub struct ClientSettings {
-    pub server_url: String,
-}
-
-impl Settings for ClientSettings {
-    fn from_settings(_content: &settings::SettingsContent) -> Self {
-        if let Some(server_url) = &*GRAM_SERVER_URL {
-            return Self {
-                server_url: server_url.clone(),
-            };
-        }
-        Self {
-            server_url: "http://localhost:9090".into(),
-        }
+impl ProjectId {
+    pub fn to_proto(self) -> u64 {
+        self.0
     }
 }
 
@@ -125,36 +67,7 @@ impl Settings for ProxySettings {
     }
 }
 
-pub fn init(client: &Arc<Client>, cx: &mut App) {
-    let client = Arc::downgrade(client);
-    cx.on_action({
-        let client = client.clone();
-        move |_: &SignIn, _cx| {
-            if let Some(_) = client.upgrade() {}
-        }
-    })
-    .on_action({
-        let client = client.clone();
-        move |_: &SignOut, _cx| {
-            if let Some(_client) = client.upgrade() {}
-        }
-    })
-    .on_action({
-        let client = client;
-        move |_: &Reconnect, cx| {
-            if let Some(client) = client.upgrade() {
-                cx.spawn(async move |cx| {
-                    client.reconnect(cx);
-                })
-                .detach();
-            }
-        }
-    });
-}
-
-struct GlobalClient(Arc<Client>);
-
-impl Global for GlobalClient {}
+pub fn init(_client: &Arc<Client>, _cx: &mut App) {}
 
 pub struct Client {
     id: AtomicU64,
@@ -162,30 +75,6 @@ pub struct Client {
     http: Arc<HttpClientWithUrl>,
     state: RwLock<ClientState>,
     handler_set: parking_lot::Mutex<ProtoMessageHandlerSet>,
-
-    #[allow(clippy::type_complexity)]
-    #[cfg(any(test, feature = "test-support"))]
-    authenticate:
-        RwLock<Option<Box<dyn 'static + Send + Sync + Fn(&AsyncApp) -> Task<Result<Credentials>>>>>,
-
-    #[allow(clippy::type_complexity)]
-    #[cfg(any(test, feature = "test-support"))]
-    establish_connection: RwLock<
-        Option<
-            Box<
-                dyn 'static
-                    + Send
-                    + Sync
-                    + Fn(
-                        &Credentials,
-                        &AsyncApp,
-                    ) -> Task<Result<Connection, EstablishConnectionError>>,
-            >,
-        >,
-    >,
-
-    #[cfg(any(test, feature = "test-support"))]
-    rpc_url: RwLock<Option<Url>>,
 }
 
 #[derive(Error, Debug)]
@@ -250,35 +139,12 @@ impl Status {
         matches!(self, Self::Connected { .. })
     }
 
-    pub fn was_connected(&self) -> bool {
-        matches!(
-            self,
-            Self::ConnectionLost
-                | Self::Reauthenticating
-                | Self::Reauthenticated
-                | Self::Reconnecting
-        )
-    }
-
-    /// Returns whether the client is currently connected or was connected at some point.
-    pub fn is_or_was_connected(&self) -> bool {
-        self.is_connected() || self.was_connected()
-    }
-
-    pub fn is_signing_in(&self) -> bool {
-        matches!(
-            self,
-            Self::Authenticating | Self::Reauthenticating | Self::Connecting | Self::Reconnecting
-        )
-    }
-
     pub fn is_signed_out(&self) -> bool {
         matches!(self, Self::SignedOut | Self::UpgradeRequired)
     }
 }
 
 struct ClientState {
-    credentials: Option<Credentials>,
     status: (watch::Sender<Status>, watch::Receiver<Status>),
     _reconnect_task: Option<Task<()>>,
 }
@@ -298,7 +164,6 @@ impl Credentials {
 impl Default for ClientState {
     fn default() -> Self {
         Self {
-            credentials: None,
             status: watch::channel_with(Status::SignedOut),
             _reconnect_task: None,
         }
@@ -404,20 +269,13 @@ impl Client {
             http,
             state: Default::default(),
             handler_set: Default::default(),
-
-            #[cfg(any(test, feature = "test-support"))]
-            authenticate: Default::default(),
-            #[cfg(any(test, feature = "test-support"))]
-            establish_connection: Default::default(),
-            #[cfg(any(test, feature = "test-support"))]
-            rpc_url: RwLock::default(),
         })
     }
 
     pub fn production(cx: &mut App) -> Arc<Self> {
         let http = Arc::new(HttpClientWithUrl::new_url(
             cx.http_client(),
-            &ClientSettings::get_global(cx).server_url,
+            "http://localhost:9090",
             cx.http_client().proxy().cloned(),
         ));
         Self::new(http, cx)
@@ -431,134 +289,8 @@ impl Client {
         self.http.clone()
     }
 
-    pub fn set_id(&self, id: u64) -> &Self {
-        self.id.store(id, Ordering::SeqCst);
-        self
-    }
-
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn teardown(&self) {
-        let mut state = self.state.write();
-        state._reconnect_task.take();
-        self.handler_set.lock().clear();
-        self.peer.teardown();
-    }
-
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn override_authenticate<F>(&self, authenticate: F) -> &Self
-    where
-        F: 'static + Send + Sync + Fn(&AsyncApp) -> Task<Result<Credentials>>,
-    {
-        *self.authenticate.write() = Some(Box::new(authenticate));
-        self
-    }
-
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn override_establish_connection<F>(&self, connect: F) -> &Self
-    where
-        F: 'static
-            + Send
-            + Sync
-            + Fn(&Credentials, &AsyncApp) -> Task<Result<Connection, EstablishConnectionError>>,
-    {
-        *self.establish_connection.write() = Some(Box::new(connect));
-        self
-    }
-
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn override_rpc_url(&self, url: Url) -> &Self {
-        *self.rpc_url.write() = Some(url);
-        self
-    }
-
-    pub fn global(cx: &App) -> Arc<Self> {
-        cx.global::<GlobalClient>().0.clone()
-    }
-    pub fn set_global(client: Arc<Client>, cx: &mut App) {
-        cx.set_global(GlobalClient(client))
-    }
-
-    pub fn user_id(&self) -> Option<u64> {
-        self.state
-            .read()
-            .credentials
-            .as_ref()
-            .map(|credentials| credentials.user_id)
-    }
-
-    pub fn peer_id(&self) -> Option<PeerId> {
-        if let Status::Connected { peer_id, .. } = &*self.status().borrow() {
-            Some(*peer_id)
-        } else {
-            None
-        }
-    }
-
     pub fn status(&self) -> watch::Receiver<Status> {
         self.state.read().status.1.clone()
-    }
-
-    fn set_status(self: &Arc<Self>, status: Status, cx: &AsyncApp) {
-        log::info!("set status on client {}: {:?}", self.id(), status);
-        let mut state = self.state.write();
-        *state.status.0.borrow_mut() = status;
-
-        match status {
-            Status::Connected { .. } => {
-                state._reconnect_task = None;
-            }
-            Status::ConnectionLost => {
-                let client = self.clone();
-                state._reconnect_task = Some(cx.spawn(async move |cx| {
-                    #[cfg(any(test, feature = "test-support"))]
-                    let mut rng = StdRng::seed_from_u64(0);
-                    #[cfg(not(any(test, feature = "test-support")))]
-                    let mut rng = StdRng::from_os_rng();
-
-                    let mut delay = INITIAL_RECONNECTION_DELAY;
-                    loop {
-                        match client.connect(cx).await {
-                            ConnectionResult::Timeout => {
-                                log::error!("client connect attempt timed out")
-                            }
-                            ConnectionResult::ConnectionReset => {
-                                log::error!("client connect attempt reset")
-                            }
-                            ConnectionResult::Result(r) => {
-                                if let Err(error) = r {
-                                    log::error!("failed to connect: {error}");
-                                } else {
-                                    break;
-                                }
-                            }
-                        }
-
-                        if matches!(
-                            *client.status().borrow(),
-                            Status::AuthenticationError | Status::ConnectionError
-                        ) {
-                            client.set_status(
-                                Status::ReconnectionError {
-                                    next_reconnection: Instant::now() + delay,
-                                },
-                                cx,
-                            );
-                            let jitter = Duration::from_millis(
-                                rng.random_range(0..delay.as_millis() as u64),
-                            );
-                            cx.background_executor().timer(delay + jitter).await;
-                            delay = cmp::min(delay * 2, MAX_RECONNECTION_DELAY);
-                        } else {
-                            break;
-                        }
-                    }
-                }));
-            }
-            Status::SignedOut | Status::UpgradeRequired => {
-                state._reconnect_task.take();
-            }
-            _ => {}
-        }
     }
 
     pub fn subscribe_to_entity<T>(
@@ -585,23 +317,6 @@ impl Client {
             remote_id,
             consumed: false,
             _entity_type: PhantomData,
-        })
-    }
-
-    #[track_caller]
-    pub fn add_message_handler<M, E, H, F>(
-        self: &Arc<Self>,
-        entity: WeakEntity<E>,
-        handler: H,
-    ) -> Subscription
-    where
-        M: EnvelopedMessage,
-        E: 'static,
-        H: 'static + Sync + Fn(Entity<E>, TypedEnvelope<M>, AsyncApp) -> F + Send + Sync,
-        F: 'static + Future<Output = Result<()>>,
-    {
-        self.add_message_handler_impl(entity, move |entity, message, _, cx| {
-            handler(entity, message, cx)
         })
     }
 
@@ -681,46 +396,6 @@ impl Client {
                 Err(error)
             }
         }
-    }
-
-    pub async fn connect(self: &Arc<Self>, cx: &AsyncApp) -> ConnectionResult<()> {
-        let was_disconnected = match *self.status().borrow() {
-            Status::SignedOut | Status::Authenticated => true,
-            Status::ConnectionError
-            | Status::ConnectionLost
-            | Status::Authenticating
-            | Status::AuthenticationError
-            | Status::Reauthenticating
-            | Status::Reauthenticated
-            | Status::ReconnectionError { .. } => false,
-            Status::Connected { .. } | Status::Connecting | Status::Reconnecting => {
-                return ConnectionResult::Result(Ok(()));
-            }
-            Status::UpgradeRequired => {
-                return ConnectionResult::Result(
-                    Err(EstablishConnectionError::UpgradeRequired)
-                        .context("client auth and connect"),
-                );
-            }
-        };
-
-        if was_disconnected {
-            self.set_status(Status::Connecting, cx);
-        } else {
-            self.set_status(Status::Reconnecting, cx);
-        }
-
-        ConnectionResult::Result(Ok(()))
-    }
-
-    pub fn disconnect(self: &Arc<Self>, cx: &AsyncApp) {
-        self.peer.teardown();
-        self.set_status(Status::SignedOut, cx);
-    }
-
-    pub fn reconnect(self: &Arc<Self>, cx: &AsyncApp) {
-        self.peer.teardown();
-        self.set_status(Status::ConnectionLost, cx);
     }
 
     fn connection_id(&self) -> Result<ConnectionId> {
@@ -881,10 +556,6 @@ impl ProtoClient for Client {
 
     fn message_handler_set(&self) -> &parking_lot::Mutex<ProtoMessageHandlerSet> {
         &self.handler_set
-    }
-
-    fn is_via_collab(&self) -> bool {
-        true
     }
 
     fn has_wsl_interop(&self) -> bool {

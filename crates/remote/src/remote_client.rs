@@ -1069,7 +1069,10 @@ pub enum RemoteConnectionOptions {
 impl RemoteConnectionOptions {
     pub fn display_name(&self) -> String {
         match self {
-            RemoteConnectionOptions::Ssh(opts) => opts.host.to_string(),
+            RemoteConnectionOptions::Ssh(opts) => opts
+                .nickname
+                .clone()
+                .unwrap_or_else(|| opts.host.to_string()),
             RemoteConnectionOptions::Wsl(opts) => opts.distro_name.clone(),
         }
     }
@@ -1483,10 +1486,6 @@ impl ProtoClient for ChannelClient {
 
     fn message_handler_set(&self) -> &Mutex<ProtoMessageHandlerSet> {
         &self.message_handlers
-    }
-
-    fn is_via_collab(&self) -> bool {
-        false
     }
 
     fn has_wsl_interop(&self) -> bool {

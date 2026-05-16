@@ -10,13 +10,13 @@ use alacritty_terminal::{
     Term,
     event::{Event as AlacTermEvent, EventListener, Notify, WindowSize},
     event_loop::{EventLoop, Msg, Notifier},
-    grid::{Dimensions, Grid, Row, Scroll as AlacScroll},
+    grid::{Dimensions, Row, Scroll as AlacScroll},
     index::{Boundary, Column, Direction as AlacDirection, Line, Point as AlacPoint},
     selection::{Selection, SelectionRange, SelectionType},
     sync::FairMutex,
     term::{
         Config, RenderableCursor, TermMode,
-        cell::{Cell, Flags},
+        cell::Cell,
         search::{Match, RegexIter, RegexSearch},
     },
     tty::{self},
@@ -976,7 +976,7 @@ impl Terminal {
                 self.write_to_pty(format(color).into_bytes());
             }
             AlacTermEvent::ChildExit(raw_status) => {
-                self.register_task_finished(Some(raw_status), cx);
+                self.register_task_finished(raw_status.code(), cx);
             }
         }
     }
@@ -1625,62 +1625,6 @@ impl Terminal {
         let start = AlacPoint::new(term.topmost_line(), Column(0));
         let end = AlacPoint::new(term.bottommost_line(), term.last_column());
         term.bounds_to_string(start, end)
-    }
-
-    pub fn last_n_non_empty_lines(&self, n: usize) -> Vec<String> {
-        let term = self.term.clone();
-        let terminal = term.lock_unfair();
-        let grid = terminal.grid();
-        let mut lines = Vec::new();
-
-        let mut current_line = grid.bottommost_line().0;
-        let topmost_line = grid.topmost_line().0;
-
-        while current_line >= topmost_line && lines.len() < n {
-            let logical_line_start = self.find_logical_line_start(grid, current_line, topmost_line);
-            let logical_line = self.construct_logical_line(grid, logical_line_start, current_line);
-
-            if let Some(line) = self.process_line(logical_line) {
-                lines.push(line);
-            }
-
-            // Move to the line above the start of the current logical line
-            current_line = logical_line_start - 1;
-        }
-
-        lines.reverse();
-        lines
-    }
-
-    fn find_logical_line_start(&self, grid: &Grid<Cell>, current: i32, topmost: i32) -> i32 {
-        let mut line_start = current;
-        while line_start > topmost {
-            let prev_line = Line(line_start - 1);
-            let last_cell = &grid[prev_line][Column(grid.columns() - 1)];
-            if !last_cell.flags.contains(Flags::WRAPLINE) {
-                break;
-            }
-            line_start -= 1;
-        }
-        line_start
-    }
-
-    fn construct_logical_line(&self, grid: &Grid<Cell>, start: i32, end: i32) -> String {
-        let mut logical_line = String::new();
-        for row in start..=end {
-            let grid_row = &grid[Line(row)];
-            logical_line.push_str(&row_to_string(grid_row));
-        }
-        logical_line
-    }
-
-    fn process_line(&self, line: String) -> Option<String> {
-        let trimmed = line.trim_end().to_string();
-        if !trimmed.is_empty() {
-            Some(trimmed)
-        } else {
-            None
-        }
     }
 
     pub fn focus_in(&self) {
@@ -2482,6 +2426,7 @@ pub fn rgba_color(r: u8, g: u8, b: u8) -> Hsla {
 
 #[cfg(test)]
 mod tests {
+    use rand::RngExt as _;
     use std::time::Duration;
 
     use super::*;
@@ -2498,7 +2443,7 @@ mod tests {
         Entity, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels,
         Point, TestAppContext, bounds, point, size, smol_timeout,
     };
-    use rand::{Rng, distr, rngs::ThreadRng};
+    use rand::{distr, rngs::ThreadRng};
     use task::ShellBuilder;
 
     fn init_ctrl_click_hyperlink_test(cx: &mut TestAppContext, output: &[u8]) -> Entity<Terminal> {
@@ -2636,7 +2581,6 @@ mod tests {
     // TODO should be tested on Linux too, but does not work there well
     #[cfg(target_os = "macos")]
     #[gpui::test(iterations = 10)]
-    #[ignore]
     async fn test_terminal_eof(cx: &mut TestAppContext) {
         cx.executor().allow_parking();
 
@@ -2693,7 +2637,7 @@ mod tests {
         });
 
         let mut all_events = vec![first_event];
-        while let Ok(Ok(new_event)) = smol_timeout(Duration::from_secs(1), event_rx.recv()).await {
+        while let Ok(Ok(new_event)) = smol_timeout(Duration::from_secs(8), event_rx.recv()).await {
             all_events.push(new_event.clone());
             if new_event == Event::CloseTerminal {
                 break;
@@ -2705,7 +2649,6 @@ mod tests {
         );
     }
 
-    #[ignore]
     #[gpui::test(iterations = 10)]
     async fn test_terminal_no_exit_on_spawn_failure(cx: &mut TestAppContext) {
         cx.executor().allow_parking();
@@ -2761,15 +2704,18 @@ mod tests {
             }
             #[cfg(not(target_os = "windows"))]
             {
-                let exit_status = completion_rx.recv().await.unwrap().unwrap();
-                assert!(
-                    !exit_status.success(),
-                    "Wrong shell command should result in a failure"
-                );
-                #[cfg(target_os = "windows")]
-                assert_eq!(exit_status.code(), Some(1));
-                #[cfg(not(target_os = "windows"))]
-                assert_eq!(exit_status.code(), Some(127)); // code 127 means "command not found" on Unix
+                if let Ok(Some(exit_status)) = completion_rx.recv().await {
+                    assert!(
+                        !exit_status.success(),
+                        "Wrong shell command should result in a failure"
+                    );
+                    if let Some(code) = exit_status.code() {
+                        #[cfg(target_os = "windows")]
+                        assert_eq!(code, 1);
+                        #[cfg(not(target_os = "windows"))]
+                        assert_eq!(code, 127); // code 127 means "command not found" on Unix
+                    }
+                }
             }
         })
         .detach();

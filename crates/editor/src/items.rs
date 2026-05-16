@@ -8,6 +8,9 @@ use crate::{
     scroll::{ScrollAnchor, ScrollOffset},
 };
 use anyhow::{Context as _, Result, anyhow};
+use app_actions::preview::{
+    markdown::OpenPreview as OpenMarkdownPreview, svg::OpenPreview as OpenSvgPreview,
+};
 use collections::{HashMap, HashSet};
 use file_icons::FileIcons;
 use futures::future::try_join_all;
@@ -55,7 +58,7 @@ use workspace::{
 };
 use workspace::{
     OpenVisible, Pane, WorkspaceSettings,
-    item::{BreadcrumbText, FollowEvent, ProjectItemKind},
+    item::{BreadcrumbText, ProjectItemKind},
     searchable::SearchOptions,
 };
 
@@ -220,21 +223,6 @@ impl FollowableItem for Editor {
                 .as_ref()
                 .map(|s| serialize_selection(s, &snapshot)),
         }))
-    }
-
-    fn to_follow_event(event: &EditorEvent) -> Option<workspace::item::FollowEvent> {
-        match event {
-            EditorEvent::Edited { .. } => Some(FollowEvent::Unfollow),
-            EditorEvent::SelectionsChanged { local }
-            | EditorEvent::ScrollPositionChanged { local, .. } => {
-                if *local {
-                    Some(FollowEvent::Unfollow)
-                } else {
-                    None
-                }
-            }
-            _ => None,
-        }
     }
 
     fn add_event_to_update_proto(
@@ -676,10 +664,13 @@ impl Item for Editor {
         h_flex()
             .gap_2()
             .child(
-                Label::new(self.title(cx).to_string())
-                    .color(label_color)
-                    .when(params.preview, |this| this.italic())
-                    .when(was_deleted, |this| this.strikethrough()),
+                Label::new(util::truncate_and_trailoff(
+                    &self.title(cx),
+                    MAX_TAB_TITLE_LEN,
+                ))
+                .color(label_color)
+                .when(params.preview, |this| this.italic())
+                .when(was_deleted, |this| this.strikethrough()),
             )
             .when_some(description, |this, description| {
                 this.child(
@@ -977,6 +968,48 @@ impl Item for Editor {
 
             _ => {}
         }
+    }
+
+    fn tab_extra_context_menu_actions(
+        &self,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<(SharedString, Box<dyn gpui::Action>)> {
+        let mut actions = Vec::new();
+
+        let is_markdown = self
+            .buffer()
+            .read(cx)
+            .as_singleton()
+            .and_then(|buffer| buffer.read(cx).language())
+            .is_some_and(|language| language.name().as_ref() == "Markdown");
+
+        let is_svg = self
+            .buffer()
+            .read(cx)
+            .as_singleton()
+            .and_then(|buffer| buffer.read(cx).file())
+            .is_some_and(|file| {
+                std::path::Path::new(file.file_name(cx))
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("svg"))
+            });
+
+        if is_markdown {
+            actions.push((
+                "Open Markdown Preview".into(),
+                Box::new(OpenMarkdownPreview) as Box<dyn gpui::Action>,
+            ));
+        }
+
+        if is_svg {
+            actions.push((
+                "Open SVG Preview".into(),
+                Box::new(OpenSvgPreview) as Box<dyn gpui::Action>,
+            ));
+        }
+
+        actions
     }
 
     fn preserve_preview(&self, cx: &App) -> bool {

@@ -76,6 +76,8 @@ pub struct LanguageServerBinaryOptions {
     pub allow_path_lookup: bool,
     /// Whether the adapter should download its own version
     pub allow_binary_download: bool,
+    /// Whether the adapter should disable auto-update
+    pub enable_auto_updates: bool,
     /// Whether the adapter should download a pre-release version
     pub pre_release: bool,
 }
@@ -376,7 +378,7 @@ impl LanguageServer {
                     notification.method,
                     serde_json::to_string_pretty(&notification.params).unwrap(),
                 );
-                false
+                notification.method.starts_with("$/")
             },
         );
 
@@ -1047,11 +1049,6 @@ impl LanguageServer {
     /// Removes a notification handler registers via [`Self::on_notification`].
     pub fn remove_notification_handler<T: notification::Notification>(&self) {
         self.notification_handlers.lock().remove(T::METHOD);
-    }
-
-    /// Checks if a notification handler has been registered via [`Self::on_notification`].
-    pub fn has_notification_handler<T: notification::Notification>(&self) -> bool {
-        self.notification_handlers.lock().contains_key(T::METHOD)
     }
 
     #[must_use]
@@ -1874,7 +1871,7 @@ mod tests {
     #[gpui::test]
     async fn test_fake(cx: &mut TestAppContext) {
         cx.update(|cx| {
-            release_channel::init(SemanticVersion::default(), cx);
+            release_channel::init(SemanticVersion::new(0, 1, 0), cx);
         });
         let (server, mut fake) = FakeLanguageServer::new(
             LanguageServerId(0),

@@ -57,18 +57,6 @@ pub struct ProjectSettingsContent {
 #[with_fallible_options]
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema, MergeFrom)]
 pub struct WorktreeSettingsContent {
-    /// The displayed name of this project. If not set or null, the root directory name
-    /// will be displayed.
-    ///
-    /// Default: null
-    pub project_name: Option<String>,
-
-    /// Whether to prevent this project from being shared in public channels.
-    ///
-    /// Default: false
-    #[serde(default)]
-    pub prevent_sharing_in_public_channels: bool,
-
     /// Completely ignore files matching globs from `file_scan_exclusions`. Overrides
     /// `file_scan_inclusions`.
     ///
@@ -100,6 +88,42 @@ pub struct WorktreeSettingsContent {
     /// Treat the files matching these globs as hidden files. You can hide hidden files in the project panel.
     /// Default: ["**/.*"]
     pub hidden_files: Option<Vec<String>>,
+
+    /// Set this to `poll` to watch for changes in the worktree by polling instead of using a
+    /// platform-native file watcher like inotify or FSEvents. Polling is less efficient but may
+    /// work better for some file systems like network mounts.
+    pub file_watcher: Option<FileWatcherSettingsContent>,
+}
+
+#[with_fallible_options]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, JsonSchema, MergeFrom, Hash)]
+#[serde(rename_all = "snake_case")]
+pub struct FileWatcherSettingsContent {
+    /// Set method for detecting changes to files in the worktree.
+    ///
+    /// - "native": Use platform-native file watcher
+    /// - "poll": Use poll-based file watcher
+    ///
+    /// Default: "native"
+    pub mode: Option<FileWatcherMode>,
+
+    /// Poll interval in milliseconds for poll mode.
+    ///
+    /// Range: 500 - 30000 ms
+    /// Default: 2000 ms
+    pub poll_interval_ms: Option<u32>,
+}
+
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema, MergeFrom, Hash,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum FileWatcherMode {
+    /// Use platform-specific file watcher (inotify / FSEvents)
+    #[default]
+    Native,
+    /// Poll for changes to files at a regular interval
+    Poll,
 }
 
 #[with_fallible_options]
@@ -149,6 +173,7 @@ pub struct BinarySettings {
     pub env: Option<BTreeMap<String, String>>,
     pub ignore_system_version: Option<bool>,
     pub allow_binary_download: Option<bool>,
+    pub enable_auto_updates: Option<bool>,
 }
 
 #[with_fallible_options]

@@ -291,7 +291,7 @@ Note that a save will be triggered when an unsaved tab is closed, even if this i
 
 - Description: Base key bindings scheme. Base keymaps can be overridden with user keymaps.
 - Setting: `base_keymap`
-- Default: `VSCode`
+- Default: `Emacs`
 
 **Options**
 
@@ -340,6 +340,22 @@ Note that a save will be triggered when an unsaved tab is closed, even if this i
 ```jsonc
 {
   "base_keymap": "TextMate",
+}
+```
+
+7. Emacs
+
+```jsonc
+{
+  "base_keymap": "Emacs",
+}
+```
+
+8. Minimal
+
+```jsonc
+{
+  "base_keymap": "Minimal",
 }
 ```
 
@@ -1420,19 +1436,13 @@ Positive `integer` value between 1 and 32. Values outside of this range will be 
 
 ```jsonc
 "status_bar": {
+  "show": true,
+  "position": "bottom",
   "active_language_button": true,
   "cursor_position_button": true,
   "line_endings_button": false,
   "active_encoding_button": "non_utf8"
 },
-```
-
-There is an experimental setting that completely hides the status bar. This causes major usability problems (you will be unable to use many of Gram's features), but is provided for those who value screen real-estate above all else.
-
-```json
-"status_bar": {
-  "experimental.show": false
-}
 ```
 
 ## LSP
@@ -4060,7 +4070,6 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
   "show_project_items": true,
   "show_onboarding_banner": true,
   "show_user_picture": true,
-  "show_sign_in": true,
   "show_menus": false
 }
 ```
@@ -4072,7 +4081,6 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 - `show_project_items`: Whether to show the project host and name in the titlebar
 - `show_onboarding_banner`: Whether to show onboarding banners in the titlebar
 - `show_user_picture`: Whether to show user picture in the titlebar
-- `show_sign_in`: Whether to show the sign in button in the titlebar
 - `show_menus`: Whether to show the menus in the titlebar
 
 ## Vim

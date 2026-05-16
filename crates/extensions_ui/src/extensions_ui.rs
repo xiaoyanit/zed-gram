@@ -7,6 +7,7 @@ use collections::{BTreeMap, BTreeSet};
 use editor::{Editor, EditorElement, EditorStyle};
 use extension_host::{ExtensionManifest, ExtensionOperation, ExtensionStore};
 use fuzzy::{StringMatchCandidate, match_strings};
+use git2::Repository;
 use gpui::{
     Action, App, ClipboardItem, Context, Corner, DismissEvent, Entity, EventEmitter, Flatten,
     FocusHandle, Focusable, InteractiveElement, KeyContext, ParentElement, Point, Render, Styled,
@@ -15,7 +16,10 @@ use gpui::{
 use menu;
 use num_format::{Locale, ToFormattedString};
 use project::DirectoryLister;
+use schemars::JsonSchema;
+use serde::Deserialize;
 use settings::{Settings, SettingsContent};
+use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::Duration;
 use std::{ops::Range, sync::Arc};
@@ -43,6 +47,24 @@ actions!(
         InstallExtensionFromUrl,
     ]
 );
+
+/// Install an extension from a local path
+#[derive(PartialEq, Clone, Debug, Deserialize, JsonSchema, Action)]
+#[action(namespace = gram)]
+#[serde(deny_unknown_fields)]
+pub struct InstallExtensionFromLocalPath {
+    /// A local path to an extension
+    pub path: String,
+}
+
+/// Install an extension from a git repository
+#[derive(PartialEq, Clone, Debug, Deserialize, JsonSchema, Action)]
+#[action(namespace = gram)]
+#[serde(deny_unknown_fields)]
+pub struct InstallExtensionFromGit {
+    /// A git https url
+    pub url: String,
+}
 
 pub fn init(cx: &mut App) {
     cx.observe_new(move |workspace: &mut Workspace, window, cx| {
@@ -104,7 +126,6 @@ pub fn init(cx: &mut App) {
             )
             .register_action(
                 move |workspace, _: &InstallExtensionFromFolder, window, cx| {
-                    let store = ExtensionStore::global(cx);
                     let prompt = workspace.prompt_for_open_path(
                         gpui::PathPromptOptions {
                             files: false,
@@ -119,24 +140,120 @@ pub fn init(cx: &mut App) {
                         window,
                         cx,
                     );
-
                     let workspace_handle = cx.entity().downgrade();
                     window
                         .spawn(cx, async move |cx| {
-                            let extension_path =
-                                match Flatten::flatten(prompt.await.map_err(|e| e.into())) {
-                                    Ok(Some(mut paths)) => paths.pop()?,
-                                    Ok(None) => return None,
-                                    Err(err) => {
-                                        workspace_handle
-                                            .update(cx, |workspace, cx| {
-                                                workspace.show_portal_error(err.to_string(), cx);
-                                            })
-                                            .ok();
-                                        return None;
+                            let path = match Flatten::flatten(prompt.await.map_err(|e| e.into())) {
+                                Ok(Some(mut paths)) => match paths.pop() {
+                                    Some(path) => path,
+                                    None => return,
+                                },
+                                Ok(None) => return,
+                                Err(err) => {
+                                    workspace_handle
+                                        .update(cx, |workspace, cx| {
+                                            workspace.show_portal_error(err.to_string(), cx);
+                                        })
+                                        .ok();
+                                    return;
+                                }
+                            };
+                            let Some(path) = path.into_os_string().into_string().ok() else {
+                                return;
+                            };
+                            cx.update(|window, cx| {
+                                window.dispatch_action(
+                                    Box::new(InstallExtensionFromLocalPath { path }),
+                                    cx,
+                                );
+                            })
+                            .ok();
+                        })
+                        .detach();
+                },
+            )
+            .register_action(move |workspace, _: &InstallExtensionFromUrl, window, cx| {
+                workspace.toggle_modal(window, cx, |window, cx| GitCloneModal::show(window, cx));
+            })
+            .register_action(
+                move |workspace, action: &InstallExtensionFromGit, window, cx| {
+                    let url = action.url.clone();
+                    workspace
+                        .with_local_workspace(window, cx, move |workspace, window, cx| {
+                            let file_stem = match url.split('/').next_back() {
+                                Some(tail) => {
+                                    if let Some(stripped) = tail.strip_suffix(".git") {
+                                        stripped
+                                    } else {
+                                        tail
                                     }
-                                };
-
+                                }
+                                None => {
+                                    workspace.show_error_with_link(
+                                        "Invalid Git URL format: Could not split on /",
+                                        "Learn more",
+                                        "gram://docs/extensions/installing-extensions",
+                                        cx,
+                                    );
+                                    return;
+                                }
+                            };
+                            let temp_dir = match tempfile::TempDir::with_suffix(file_stem) {
+                                Ok(temp_dir) => temp_dir,
+                                Err(err) => {
+                                    workspace.show_error_with_link(
+                                        SharedString::from(format!(
+                                            "Failed to create temporary directory:\n{err:#}"
+                                        )),
+                                        "Learn more".into(),
+                                        "gram://docs/extensions/installing-extensions".into(),
+                                        cx,
+                                    );
+                                    return;
+                                }
+                            };
+                            let repo = match Repository::clone(url.as_str(), temp_dir.keep()) {
+                                Ok(repo) => repo,
+                                Err(err) => {
+                                    workspace.show_error_with_link(
+                                        SharedString::from(format!(
+                                            "Failed to clone Git repository:\n{err:#}"
+                                        )),
+                                        "Learn more".into(),
+                                        "gram://docs/extensions/installing-extensions".into(),
+                                        cx,
+                                    );
+                                    return;
+                                }
+                            };
+                            let path = match repo.workdir().and_then(|path| path.to_str()) {
+                                Some(path) => path.to_string(),
+                                None => {
+                                    workspace.show_error_with_link(
+                                        "Failed to clone Git repository: No workdir found",
+                                        "Learn more",
+                                        "gram://docs/extensions/installing-extensions",
+                                        cx,
+                                    );
+                                    return;
+                                }
+                            };
+                            log::info!("path={path}");
+                            window.dispatch_action(
+                                Box::new(InstallExtensionFromLocalPath { path }),
+                                cx,
+                            );
+                        })
+                        .detach();
+                },
+            )
+            .register_action(
+                move |_workspace, action: &InstallExtensionFromLocalPath, window, cx| {
+                    let store = ExtensionStore::global(cx);
+                    let extension_path = PathBuf::from(&action.path);
+                    let workspace_handle = cx.entity().downgrade();
+                    window
+                        .spawn(cx, async move |cx| {
                             let install_task = store
                                 .update(cx, |store, cx| {
                                     store.install_dev_extension(extension_path, cx)
@@ -146,16 +263,16 @@ pub fn init(cx: &mut App) {
                             match install_task.await {
                                 Ok(_) => {}
                                 Err(err) => {
-                                    log::error!("Failed to install dev extension(144): {:?}", err);
+                                    log::error!("Failed to install extension: {:?}", err);
                                     workspace_handle
                                         .update(cx, |workspace, cx| {
-                                            workspace.show_error(
-                                                // NOTE: using `anyhow::context` here ends up not printing
-                                                // the error
-                                                &format!(
-                                                    "Failed to install dev extension(150): {}",
-                                                    err
-                                                ),
+                                            workspace.show_error_with_link(
+                                                SharedString::from(format!(
+                                                    "Failed to install extension:\n{err:#}"
+                                                )),
+                                                "Learn more".into(),
+                                                "gram://docs/extensions/installing-extensions"
+                                                    .into(),
                                                 cx,
                                             );
                                         })
@@ -167,19 +284,7 @@ pub fn init(cx: &mut App) {
                         })
                         .detach();
                 },
-            )
-            .register_action(move |workspace, _: &InstallExtensionFromUrl, window, cx| {
-                let existing = workspace
-                    .active_pane()
-                    .read(cx)
-                    .items()
-                    .find_map(|item| item.downcast::<ExtensionsPage>());
-                if let Some(page) = existing {
-                    workspace.toggle_modal(window, cx, |window, cx| {
-                        GitCloneModal::show(page, window, cx)
-                    });
-                }
-            });
+            );
 
         cx.subscribe_in(workspace.project(), window, |_, _, event, window, cx| {
             if let project::Event::LanguageNotFound(buffer) = event {
@@ -285,7 +390,7 @@ pub struct ExtensionsPage {
     is_fetching_extensions: bool,
     fetch_failed: bool,
     remote_extension_entries: Vec<ExtensionMetadata>,
-    dev_extension_entries: Vec<Arc<ExtensionManifest>>,
+    extension_entries: Vec<Arc<ExtensionManifest>>,
     filtered_remote_extension_indices: Vec<usize>,
     query_editor: Entity<Editor>,
     query_contains_error: bool,
@@ -344,7 +449,7 @@ impl ExtensionsPage {
                 list: scroll_handle,
                 is_fetching_extensions: false,
                 fetch_failed: false,
-                dev_extension_entries: Vec::new(),
+                extension_entries: Vec::new(),
                 filtered_remote_extension_indices: Vec::new(),
                 remote_extension_entries: Vec::new(),
                 query_contains_error: false,
@@ -378,9 +483,11 @@ impl ExtensionsPage {
         let extension_store = ExtensionStore::global(cx);
         let provides_filter = provides_filter.unwrap_or(BTreeSet::default());
 
-        let dev_extensions = extension_store
+        let extensions = extension_store
             .read(cx)
-            .dev_extensions()
+            .installed_extensions()
+            .values()
+            .map(|ext| &ext.manifest)
             .filter(|ext| {
                 provides_filter.is_empty()
                     || extension_provides(ext)
@@ -391,11 +498,11 @@ impl ExtensionsPage {
             .cloned()
             .collect::<Vec<Arc<ExtensionManifest>>>();
 
-        log::info!("dev_extensions: {:?}", dev_extensions);
+        log::info!("extensions: {:?}", extensions);
 
         cx.spawn(async move |this, cx| {
-            let dev_extensions = if let Some(search) = search {
-                let match_candidates = dev_extensions
+            let extensions = if let Some(search) = search {
+                let match_candidates = extensions
                     .iter()
                     .enumerate()
                     .map(|(ix, manifest)| StringMatchCandidate::new(ix, &manifest.name))
@@ -413,15 +520,15 @@ impl ExtensionsPage {
                 .await;
                 matches
                     .into_iter()
-                    .map(|mat| dev_extensions[mat.candidate_id].clone())
+                    .map(|mat| extensions[mat.candidate_id].clone())
                     .collect()
             } else {
-                dev_extensions
+                extensions
             };
 
             this.update(cx, |this, cx| {
                 cx.notify();
-                this.dev_extension_entries = dev_extensions;
+                this.extension_entries = extensions;
                 this.is_fetching_extensions = false;
                 this.fetch_failed = false;
                 this.filter_extension_entries(cx);
@@ -514,15 +621,6 @@ impl ExtensionsPage {
         }
     }
 
-    /// Returns whether a dev extension currently exists for the extension with the given ID.
-    fn dev_extension_exists(extension_id: &str, cx: &mut Context<Self>) -> bool {
-        let extension_store = ExtensionStore::global(cx).read(cx);
-
-        extension_store
-            .dev_extensions()
-            .any(|dev_extension| dev_extension.id.as_ref() == extension_id)
-    }
-
     fn extension_status(extension_id: &str, cx: &mut Context<Self>) -> ExtensionStatus {
         let extension_store = ExtensionStore::global(cx).read(cx);
 
@@ -554,15 +652,15 @@ impl ExtensionsPage {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) -> Vec<ExtensionCard> {
-        let dev_extension_entries_len = self.dev_extension_entries.len();
+        let extension_entries_len = self.extension_entries.len();
         range
             .map(|ix| {
-                if ix < dev_extension_entries_len {
-                    let extension = &self.dev_extension_entries[ix];
-                    self.render_dev_extension(extension, cx)
+                if ix < extension_entries_len {
+                    let extension = &self.extension_entries[ix];
+                    self.render_extension(extension, cx)
                 } else {
                     let extension_ix =
-                        self.filtered_remote_extension_indices[ix - dev_extension_entries_len];
+                        self.filtered_remote_extension_indices[ix - extension_entries_len];
                     let extension = &self.remote_extension_entries[extension_ix];
                     self.render_remote_extension(extension, cx)
                 }
@@ -570,7 +668,7 @@ impl ExtensionsPage {
             .collect()
     }
 
-    fn render_dev_extension(
+    fn render_extension(
         &self,
         extension: &ExtensionManifest,
         cx: &mut Context<Self>,
@@ -616,7 +714,20 @@ impl ExtensionsPage {
                             .child(
                                 Button::new(SharedString::from(extension.id.clone()), "Uninstall")
                                     .color(Color::Accent)
-                                    .disabled(true),
+                                    .disabled(!matches!(status, ExtensionStatus::Installed(..)))
+                                    .on_click({
+                                        let extension_id = extension.id.clone();
+                                        move |_, _, cx| {
+                                            ExtensionStore::global(cx)
+                                                .update(cx, |store, cx| {
+                                                    store.uninstall_extension(
+                                                        extension_id.clone(),
+                                                        cx,
+                                                    )
+                                                })
+                                                .detach_and_log_err(cx);
+                                        }
+                                    }),
                             ),
                     ),
             )
@@ -675,10 +786,9 @@ impl ExtensionsPage {
     ) -> ExtensionCard {
         let this = cx.weak_entity();
         let status = Self::extension_status(&extension.id, cx);
-        let has_dev_extension = Self::dev_extension_exists(&extension.id, cx);
 
         let extension_id = extension.id.clone();
-        let buttons = self.buttons_for_entry(extension, &status, has_dev_extension, cx);
+        let buttons = self.buttons_for_entry(extension, &status, cx);
         let version = extension.manifest.version.clone();
         let repository_url = extension.manifest.repository.clone();
         let authors = extension.manifest.authors.clone();
@@ -689,7 +799,6 @@ impl ExtensionsPage {
         };
 
         ExtensionCard::new()
-            .overridden_by_dev_extension(has_dev_extension)
             .child(
                 h_flex()
                     .justify_between()
@@ -865,7 +974,6 @@ impl ExtensionsPage {
         &self,
         extension: &ExtensionMetadata,
         status: &ExtensionStatus,
-        _has_dev_extension: bool,
         _cx: &mut Context<Self>,
     ) -> ExtensionCardButtons {
         let is_configurable = false;
@@ -1441,7 +1549,7 @@ impl Render for ExtensionsPage {
             .child(self.render_feature_upsells(cx))
             .child(v_flex().px_4().size_full().overflow_y_hidden().map(|this| {
                 let count =
-                    self.filtered_remote_extension_indices.len() + self.dev_extension_entries.len();
+                    self.filtered_remote_extension_indices.len() + self.extension_entries.len();
 
                 if count == 0 {
                     this.child(self.render_empty_state(cx)).into_any_element()
@@ -1485,13 +1593,12 @@ impl Item for ExtensionsPage {
 }
 
 struct GitCloneModal {
-    page: Entity<ExtensionsPage>,
     repo_input: Entity<Editor>,
     focus_handle: FocusHandle,
 }
 
 impl GitCloneModal {
-    pub fn show(page: Entity<ExtensionsPage>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn show(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let repo_input = cx.new(|cx| {
             let mut editor = Editor::single_line(window, cx);
             editor.set_placeholder_text("Enter repository URL…", window, cx);
@@ -1502,7 +1609,6 @@ impl GitCloneModal {
         window.focus(&focus_handle, cx);
 
         Self {
-            page,
             repo_input,
             focus_handle,
         }
@@ -1564,7 +1670,7 @@ impl Render for GitCloneModal {
                                             .icon_size(IconSize::XSmall)
                                             .on_click(|_, _, cx| {
                                                 cx.open_url(
-                                                    "https://gram.liten.app/docs/extensions/installing-extensions/",
+                                                    "https://gram-editor.com/docs/extensions/installing-extensions/",
                                                 );
                                             }),
                                     ),
@@ -1574,15 +1680,12 @@ impl Render for GitCloneModal {
             .on_action(cx.listener(|_, _: &menu::Cancel, _, cx| {
                 cx.emit(DismissEvent);
             }))
-            .on_action(cx.listener(|this, _: &menu::Confirm, _window, cx| {
-                let repo = this.repo_input.read(cx).text(cx);
-                this.page.update(cx, |_page, cx| {
-                    log::info!("install_extension_from_repo: {:?}", repo);
-                    let extension_store = ExtensionStore::global(cx);
-                    extension_store.update(cx, move |store, cx| {
-                        store.install_dev_extension_from_url(repo, cx);
-                    });
-                });
+            .on_action(cx.listener(|this, _: &menu::Confirm, window, cx| {
+                let url = this.repo_input.read(cx).text(cx);
+                window.dispatch_action(
+                    Box::new(InstallExtensionFromGit { url }),
+                    cx,
+                );
                 cx.emit(DismissEvent);
             }))
     }

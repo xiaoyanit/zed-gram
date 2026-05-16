@@ -19,9 +19,9 @@ use futures::{StreamExt, stream::FuturesUnordered};
 use gpui::{
     Action, AnyElement, App, AsyncWindowContext, ClickEvent, ClipboardItem, Context, Corner, Div,
     DragMoveEvent, Entity, EntityId, EventEmitter, ExternalPaths, FocusHandle, FocusOutEvent,
-    Focusable, KeyContext, MouseButton, MouseDownEvent, NavigationDirection, Pixels, Point,
-    PromptLevel, Render, ScrollHandle, Subscription, Task, WeakEntity, WeakFocusHandle, Window,
-    actions, anchored, deferred, prelude::*,
+    Focusable, KeyContext, MouseButton, NavigationDirection, Pixels, Point, PromptLevel, Render,
+    ScrollHandle, Subscription, Task, WeakEntity, WeakFocusHandle, Window, actions, anchored,
+    deferred, prelude::*,
 };
 use itertools::Itertools;
 use language::DiagnosticSeverity;
@@ -212,6 +212,12 @@ actions!(
         GoForward,
         /// Joins this pane into the next pane.
         JoinIntoNext,
+        /// Joins this pane into the next pane. The destination pane's active tab remains active.
+        JoinIntoNextAsInactive,
+        /// Joins this pane into the previous pane. The source pane's active tab remains active.
+        JoinIntoPrevious,
+        /// Joins this pane into the previous pane. The destination pane's active tab remains active.
+        JoinIntoPreviousAsInactive,
         /// Joins all panes into one.
         JoinAll,
         /// Reopens the most recently closed item.
@@ -283,6 +289,9 @@ pub enum Event {
     ItemUnpinned,
     JoinAll,
     JoinIntoNext,
+    JoinIntoNextAsInactive,
+    JoinIntoPrevious,
+    JoinIntoPreviousAsInactive,
     ChangeItemTitle,
     Focus,
     ZoomIn,
@@ -319,6 +328,9 @@ impl fmt::Debug for Event {
                 .finish(),
             Event::JoinAll => f.write_str("JoinAll"),
             Event::JoinIntoNext => f.write_str("JoinIntoNext"),
+            Event::JoinIntoNextAsInactive => f.write_str("JoinIntoNextAsInactive"),
+            Event::JoinIntoPrevious => f.write_str("JoinIntoPrevious"),
+            Event::JoinIntoPreviousAsInactive => f.write_str("JoinIntoPreviousAsInactive"),
             Event::ChangeItemTitle => f.write_str("ChangeItemTitle"),
             Event::Focus => f.write_str("Focus"),
             Event::ZoomIn => f.write_str("ZoomIn"),
@@ -1358,7 +1370,8 @@ impl Pane {
     fn update_active_tab(&mut self, index: usize) {
         if !self.is_tab_pinned(index) {
             self.suppress_scroll = false;
-            self.tab_bar_scroll_handle.scroll_to_item(index);
+            self.tab_bar_scroll_handle
+                .scroll_to_item(index - self.pinned_tab_count);
         }
     }
 
@@ -2655,8 +2668,28 @@ impl Pane {
                 ClosePosition::Right => ui::TabCloseSide::End,
             })
             .toggle_state(is_active)
-            .on_click(cx.listener(move |pane: &mut Self, _, window, cx| {
-                pane.activate_item(ix, true, true, window, cx)
+            .on_click(cx.listener({
+                let item_handle = item.boxed_clone();
+                move |pane: &mut Self, event: &ClickEvent, window, cx| {
+                    if event.click_count() > 1 {
+                        // On double-click, dispatch the Rename action (when available)
+                        // instead of just activating the item.
+                        pane.unpreview_item_if_preview(item_id);
+                        let extra_actions = item_handle.tab_extra_context_menu_actions(window, cx);
+                        if let Some((_, action)) = extra_actions
+                            .into_iter()
+                            .find(|(label, _)| label.as_ref() == "Rename")
+                        {
+                            // Dispatch action directly through the focus handle to avoid
+                            // relay_action's intermediate focus step which can interfere
+                            // with inline editors.
+                            let focus_handle = item_handle.item_focus_handle(cx);
+                            focus_handle.dispatch_action(&*action, window, cx);
+                            return;
+                        }
+                    }
+                    pane.activate_item(ix, true, true, window, cx)
+                }
             }))
             // TODO: This should be a click listener with the middle mouse button instead of a mouse down listener.
             .on_mouse_down(
@@ -2664,14 +2697,6 @@ impl Pane {
                 cx.listener(move |pane, _event, window, cx| {
                     pane.close_item_by_id(item_id, SaveIntent::Close, window, cx)
                         .detach_and_log_err(cx);
-                }),
-            )
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |pane, event: &MouseDownEvent, _, _| {
-                    if event.click_count > 1 {
-                        pane.unpreview_item_if_preview(item_id);
-                    }
                 }),
             )
             .on_drag(
@@ -2812,11 +2837,14 @@ impl Pane {
         let is_pinned = self.is_tab_pinned(ix);
         let pane = cx.entity().downgrade();
         let menu_context = item.item_focus_handle(cx);
+        let item_handle = item.boxed_clone();
+
         right_click_menu(ix)
             .trigger(|_, _, _| tab)
             .menu(move |window, cx| {
                 let pane = pane.clone();
                 let menu_context = menu_context.clone();
+                let extra_actions = item_handle.tab_extra_context_menu_actions(window, cx);
                 ContextMenu::build(window, cx, move |mut menu, window, cx| {
                     let close_active_item_action = CloseActiveItem {
                         save_intent: None,
@@ -3055,6 +3083,14 @@ impl Pane {
                         }
                     }
 
+                    // Add custom item-specific actions
+                    if !extra_actions.is_empty() {
+                        menu = menu.separator();
+                        for (label, action) in extra_actions {
+                            menu = menu.action(label, action);
+                        }
+                    }
+
                     menu.context(menu_context)
                 })
             })
@@ -3120,9 +3156,7 @@ impl Pane {
         let tab_count = tab_items.len();
         if self.is_tab_pinned(tab_count) {
             log::warn!(
-                "Pinned tab count ({}) exceeds actual tab count ({}). \
-                This should not happen. If possible, add reproduction steps, \
-                in a comment, to https://github.com/zed-industries/zed/issues/33342",
+                "Pinned tab count ({}) exceeds actual tab count ({}).",
                 self.pinned_tab_count,
                 tab_count
             );
@@ -3503,23 +3537,6 @@ impl Pane {
         let mut to_pane = cx.entity();
         let mut split_direction = self.drag_split_direction;
         let paths = paths.paths().to_vec();
-        let is_remote = self
-            .workspace
-            .update(cx, |workspace, cx| {
-                if workspace.project().read(cx).is_via_collab() {
-                    workspace.show_error(
-                        &anyhow::anyhow!("Cannot drop files on a remote project"),
-                        cx,
-                    );
-                    true
-                } else {
-                    false
-                }
-            })
-            .unwrap_or(true);
-        if is_remote {
-            return;
-        }
 
         self.workspace
             .update(cx, |workspace, cx| {
@@ -3799,6 +3816,15 @@ impl Render for Pane {
             .on_action(cx.listener(|_, _: &JoinIntoNext, _, cx| {
                 cx.emit(Event::JoinIntoNext);
             }))
+            .on_action(cx.listener(|_, _: &JoinIntoNextAsInactive, _, cx| {
+                cx.emit(Event::JoinIntoNextAsInactive);
+            }))
+            .on_action(cx.listener(|_, _: &JoinIntoPrevious, _, cx| {
+                cx.emit(Event::JoinIntoPrevious);
+            }))
+            .on_action(cx.listener(|_, _: &JoinIntoPreviousAsInactive, _, cx| {
+                cx.emit(Event::JoinIntoPreviousAsInactive);
+            }))
             .on_action(cx.listener(|_, _: &JoinAll, _, cx| {
                 cx.emit(Event::JoinAll);
             }))
@@ -3943,7 +3969,11 @@ impl Render for Pane {
                                     },
                                 ));
                             if has_worktrees {
-                                placeholder
+                                placeholder.child(
+                                    Label::new("Select a file to start editing.")
+                                        .color(Color::Muted)
+                                        .italic(),
+                                )
                             } else {
                                 if self.welcome_page.is_none() {
                                     let workspace = self.workspace.clone();
@@ -4131,6 +4161,7 @@ impl NavHistory {
         }
         .pop_back();
         if entry.is_some() {
+            log::debug!("nav_history:pop {mode:?}");
             state.did_update(cx);
         }
         entry
@@ -4144,7 +4175,9 @@ impl NavHistory {
         cx: &mut App,
     ) {
         let state = &mut *self.0.lock();
-        match state.mode {
+        let mode = state.mode;
+        let item_id = item.id();
+        match mode {
             NavigationMode::Disabled => {}
             NavigationMode::Normal | NavigationMode::ReopeningClosedItem => {
                 if state.backward_stack.len() >= MAX_NAVIGATION_HISTORY_LEN {
@@ -4193,6 +4226,7 @@ impl NavHistory {
                 });
             }
         }
+        log::debug!("nav_history:push {:?} {:?}", mode, item_id);
         state.did_update(cx);
     }
 
@@ -4286,6 +4320,11 @@ pub fn tab_details(items: &[Box<dyn ItemHandle>], _window: &Window, cx: &App) ->
 
 pub fn render_item_indicator(item: Box<dyn ItemHandle>, cx: &App) -> Option<Indicator> {
     maybe!({
+        let settings = ItemSettings::get_global(cx);
+        if !settings.show_unsaved_indicator {
+            return None;
+        }
+
         let indicator_color = match (item.has_conflict(cx), item.is_dirty(cx)) {
             (true, _) => Color::Warning,
             (_, true) => Color::Accent,
@@ -6797,6 +6836,71 @@ mod tests {
         assert!(
             !tab_bounds.intersects(&new_tab_button_bounds),
             "Tab should not overlap with the new tab button, if this is failing check if there's been a redesign!"
+        );
+    }
+
+    #[gpui::test]
+    async fn test_pinned_tabs_scroll_to_item_uses_correct_index(cx: &mut TestAppContext) {
+        init_test(cx);
+        let fs = FakeFs::new(cx.executor());
+
+        let project = Project::test(fs, None, cx).await;
+        let (workspace, cx) =
+            cx.add_window_view(|window, cx| Workspace::test_new(project, window, cx));
+        let pane = workspace.read_with(cx, |workspace, _| workspace.active_pane().clone());
+
+        cx.simulate_resize(size(px(400.), px(300.)));
+
+        for label in ["A", "B", "C"] {
+            add_labeled_item(&pane, label, false, cx);
+        }
+
+        pane.update_in(cx, |pane, window, cx| {
+            pane.pin_tab_at(0, window, cx);
+            pane.pin_tab_at(1, window, cx);
+            pane.pin_tab_at(2, window, cx);
+        });
+
+        for label in ["D", "E", "F", "G", "H", "I", "J", "K"] {
+            add_labeled_item(&pane, label, false, cx);
+        }
+
+        assert_item_labels(
+            &pane,
+            ["A!", "B!", "C!", "D", "E", "F", "G", "H", "I", "J", "K*"],
+            cx,
+        );
+
+        cx.run_until_parked();
+
+        // Verify overflow exists (precondition for scroll test)
+        let scroll_handle =
+            pane.update_in(cx, |pane, _window, _cx| pane.tab_bar_scroll_handle.clone());
+        assert!(
+            scroll_handle.max_offset().width > px(0.),
+            "Test requires tab overflow to verify scrolling. Increase tab count or reduce window width."
+        );
+
+        // Activate a different tab first, then activate K
+        // This ensures we're not just re-activating an already-active tab
+        pane.update_in(cx, |pane, window, cx| {
+            pane.activate_item(3, true, true, window, cx);
+        });
+        cx.run_until_parked();
+
+        pane.update_in(cx, |pane, window, cx| {
+            pane.activate_item(10, true, true, window, cx);
+        });
+        cx.run_until_parked();
+
+        let scroll_handle =
+            pane.update_in(cx, |pane, _window, _cx| pane.tab_bar_scroll_handle.clone());
+        let k_tab_bounds = cx.debug_bounds("TAB-10").unwrap();
+        let scroll_bounds = scroll_handle.bounds();
+
+        assert!(
+            k_tab_bounds.left() >= scroll_bounds.left(),
+            "Active tab K should be scrolled into view"
         );
     }
 

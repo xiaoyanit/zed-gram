@@ -1,6 +1,6 @@
 use crash_handler::{CrashEventResult, CrashHandler};
 use log::info;
-use minidumper::{Client, LoopAction, MinidumpBinary};
+use minidumper::{Client, LoopAction, MinidumpBinary, SocketName};
 use release_channel::{RELEASE_CHANNEL, ReleaseChannel};
 use serde::{Deserialize, Serialize};
 
@@ -90,7 +90,7 @@ pub async fn init(crash_init: InitCrashHandler) {
     let retry_frequency = Duration::from_millis(100);
     let mut maybe_client = None;
     while maybe_client.is_none() {
-        if let Ok(client) = Client::with_name(socket_name.as_path()) {
+        if let Ok(client) = Client::with_name(SocketName::Path(socket_name.as_path())) {
             maybe_client = Some(client);
             info!("connected to crash handler process after {elapsed:?}");
             break;
@@ -273,7 +273,7 @@ impl minidumper::ServerHandler for CrashServer {
             }
             3 => {
                 let gpu_specs: system_specs::GpuSpecs =
-                    bincode::deserialize(&buffer).expect("gpu specs");
+                    bitcode::deserialize(&buffer).expect("gpu specs");
                 // we ignore the case where it was already set because this message is sent
                 // on each new window. in theory all gram windows should be using the same
                 // GPU so this is fine.
@@ -335,12 +335,13 @@ pub fn panic_hook(info: &PanicHookInfo) {
                 Ordering::SeqCst,
             );
 
-            cfg_if::cfg_if! {
-                if #[cfg(target_os = "windows")] {
+            cfg_select! {
+                windows => {
                     // https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--0-499-
                     CrashHandler.simulate_exception(Some(234)); // (MORE_DATA_AVAILABLE)
                     break;
-                } else {
+                }
+                _ => {
                     std::process::abort();
                 }
             }
@@ -401,7 +402,7 @@ fn spawn_crash_handler_windows(exe: &Path, socket_name: &Path) {
 }
 
 pub fn crash_server(socket: &Path) {
-    let Ok(mut server) = minidumper::Server::with_name(socket) else {
+    let Ok(mut server) = minidumper::Server::with_name(SocketName::Path(socket)) else {
         log::info!("Couldn't create socket, there may already be a running crash server");
         return;
     };

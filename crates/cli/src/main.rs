@@ -97,9 +97,6 @@ struct Args {
     /// Custom path to Gram.app or the editor binary
     #[arg(long)]
     gram: Option<PathBuf>,
-    /// Run gram in dev-server mode
-    #[arg(long)]
-    dev_server_token: Option<String>,
     /// The username and WSL distribution to use when opening paths. If not specified,
     /// Gram will attempt to open the paths directly.
     ///
@@ -508,11 +505,6 @@ fn main() -> Result<()> {
         }
     }
 
-    anyhow::ensure!(
-        args.dev_server_token.is_none(),
-        "Dev servers were removed in v0.157.x please upgrade to SSH remoting: gram://docs/remote-development"
-    );
-
     rayon::ThreadPoolBuilder::new()
         .num_threads(4)
         .stack_size(10 * 1024 * 1024)
@@ -830,7 +822,9 @@ mod flatpak {
         if let Some(flatpak_dir) = get_flatpak_dir() {
             let mut args = vec!["/usr/bin/flatpak-spawn".into(), "--host".into()];
             args.append(&mut get_xdg_env_args());
-            args.push("--env=GRAM_UPDATE_EXPLANATION=Please use flatpak to update gram".into());
+            args.push(
+                "--env=GRAM_NO_BUNDLED_UNINSTALL=Please use flatpak to uninstall gram".into(),
+            );
             args.push(
                 format!(
                     "--env={EXTRA_LIB_ENV_NAME}={}",
@@ -859,16 +853,11 @@ mod flatpak {
 
     pub fn set_bin_if_no_escape(mut args: super::Args) -> super::Args {
         if env::var(NO_ESCAPE_ENV_NAME).is_ok()
-            && env::var("FLATPAK_ID").is_ok_and(|id| id.starts_with("se.ziran.Gram"))
+            && env::var("FLATPAK_ID").is_ok_and(|id| id.starts_with("app.liten.Gram"))
             && args.gram.is_none()
         {
             args.gram = Some("/app/libexec/gram-editor".into());
-            unsafe {
-                env::set_var(
-                    "GRAM_UPDATE_EXPLANATION",
-                    "Please use flatpak to update gram",
-                )
-            };
+            unsafe { env::set_var("GRAM_NO_BUNDLED_UNINSTALL", "Use flatpak to uninstall gram") };
         }
         args
     }
@@ -879,7 +868,7 @@ mod flatpak {
         }
 
         if let Ok(flatpak_id) = env::var("FLATPAK_ID") {
-            if !flatpak_id.starts_with("se.ziran.Gram") {
+            if !flatpak_id.starts_with("app.liten.Gram") {
                 return None;
             }
 
@@ -1041,20 +1030,15 @@ mod windows {
 #[cfg(target_os = "macos")]
 mod mac_os {
     use anyhow::{Context as _, Result};
-    use core_foundation::{
-        array::{CFArray, CFIndex},
-        base::TCFType as _,
-        string::kCFStringEncodingUTF8,
-        url::{CFURL, CFURLCreateWithBytes},
-    };
-    use core_services::{LSLaunchURLSpec, LSOpenFromURLSpec, kLSLaunchDefaults};
+    use objc2_core_foundation::{CFArray, CFIndex, CFRetained, CFStringBuiltInEncodings, CFURL};
+    use objc2_core_services::{LSLaunchFlags, LSLaunchURLSpec, LSOpenFromURLSpec};
     use serde::Deserialize;
     use std::{
         ffi::OsStr,
         fs, io,
         path::{Path, PathBuf},
         process::{Command, ExitStatus},
-        ptr,
+        ptr::{self, NonNull},
     };
 
     use cli::FORCE_CLI_MODE_ENV_VAR_NAME;
@@ -1128,27 +1112,30 @@ mod mac_os {
                 Self::App { app_bundle, .. } => {
                     let app_path = app_bundle;
 
-                    let status = unsafe {
-                        let app_url = CFURL::from_path(app_path, true)
-                            .with_context(|| format!("invalid app path {app_path:?}"))?;
-                        let url_to_open = CFURL::wrap_under_create_rule(CFURLCreateWithBytes(
-                            ptr::null(),
+                    let app_url = CFURL::from_directory_path(app_path)
+                        .with_context(|| format!("invalid app path {app_path:?}"))?;
+                    let url_to_open = unsafe {
+                        CFURL::with_bytes(
+                            None,
                             url.as_ptr(),
                             url.len() as CFIndex,
-                            kCFStringEncodingUTF8,
-                            ptr::null(),
-                        ));
-                        // equivalent to: open gram-cli:... -a /Applications/Gram\ Preview.app
-                        let urls_to_open =
-                            CFArray::from_copyable(&[url_to_open.as_concrete_TypeRef()]);
+                            CFStringBuiltInEncodings::EncodingUTF8.0,
+                            None,
+                        )
+                        .with_context(|| format!("invalid url {url:?}"))?
+                    };
+                    // equivalent to: open gram-cli:... -a /Applications/Gram\ Preview.app
+                    let urls_to_open = CFArray::from_retained_objects(&[url_to_open]);
+                    let status = unsafe {
                         LSOpenFromURLSpec(
-                            &LSLaunchURLSpec {
-                                appURL: app_url.as_concrete_TypeRef(),
-                                itemURLs: urls_to_open.as_concrete_TypeRef(),
+                            NonNull::from(&LSLaunchURLSpec {
+                                appURL: CFRetained::as_ptr(&app_url).as_ptr(),
+                                itemURLs: CFRetained::as_ptr(&urls_to_open).as_ptr()
+                                    as *const CFArray,
                                 passThruParams: ptr::null(),
-                                launchFlags: kLSLaunchDefaults,
+                                launchFlags: LSLaunchFlags::Defaults,
                                 asyncRefCon: ptr::null_mut(),
-                            },
+                            }),
                             ptr::null_mut(),
                         )
                     };

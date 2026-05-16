@@ -29,6 +29,7 @@ mod helpers;
 mod html;
 mod json;
 mod lua;
+mod nix;
 mod odin;
 mod opentofu;
 mod package_json;
@@ -39,6 +40,7 @@ mod tailwindcss;
 mod toml;
 mod typescript;
 mod vtsls;
+mod xml;
 mod yaml;
 mod zig;
 
@@ -87,6 +89,7 @@ pub fn init(languages: Arc<LanguageRegistry>, fs: Arc<dyn Fs>, node: NodeRuntime
         ("json", tree_sitter_json::LANGUAGE),
         ("jsonc", tree_sitter_json::LANGUAGE),
         ("lua", tree_sitter_lua::LANGUAGE),
+        ("nix", tree_sitter_nix::LANGUAGE),
         ("markdown", tree_sitter_md::LANGUAGE),
         ("markdown-inline", tree_sitter_md::INLINE_LANGUAGE),
         ("odin", tree_sitter_odin::LANGUAGE),
@@ -100,14 +103,17 @@ pub fn init(languages: Arc<LanguageRegistry>, fs: Arc<dyn Fs>, node: NodeRuntime
         ("toml", tree_sitter_toml::LANGUAGE),
         ("tsx", tree_sitter_typescript::LANGUAGE_TSX),
         ("typescript", tree_sitter_typescript::LANGUAGE_TYPESCRIPT),
+        ("xml", tree_sitter_xml::LANGUAGE_XML),
         ("yaml", tree_sitter_yaml::LANGUAGE),
         ("zig", tree_sitter_zig::LANGUAGE),
         ("gitcommit", tree_sitter_gitcommit::LANGUAGE),
+        ("git-rebase", tree_sitter_git_rebase::LANGUAGE),
     ]);
 
+    let bash_lsp_adapter = Arc::new(bash::BashLspAdapter::new(node.clone()));
     let c_lsp_adapter = Arc::new(c::CLspAdapter);
     let css_lsp_adapter = Arc::new(css::CssLspAdapter::new(node.clone()));
-    let eslint_adapter = Arc::new(eslint::EsLintLspAdapter::new(node.clone()));
+    let eslint_adapter = Arc::new(eslint::EsLintLspAdapter::new(node.clone(), fs.clone()));
     let gleam_lsp_adapter = Arc::new(gleam::GleamLspAdapter);
     let gleam_context_provider = Arc::new(gleam::gleam_task_context());
     let go_context_provider = Arc::new(go::GoContextProvider);
@@ -120,6 +126,8 @@ pub fn init(languages: Arc<LanguageRegistry>, fs: Arc<dyn Fs>, node: NodeRuntime
     let json_lsp_adapter = Arc::new(json::JsonLspAdapter::new(languages.clone(), node.clone()));
     let node_version_lsp_adapter = Arc::new(json::NodeVersionAdapter);
     let lua_lsp_adapter = Arc::new(lua::LuaLspAdapter);
+    let nil_lsp_adapter = Arc::new(nix::NilLspAdapter);
+    let nixd_lsp_adapter = Arc::new(nix::NixdLspAdapter);
     let odin_lsp_adapter = Arc::new(odin::OdinLspAdapter);
     let odin_context_provider = Arc::new(odin::odin_task_context());
     let opentofu_lsp_adapter = Arc::new(opentofu::OpenTofuLspAdapter);
@@ -141,6 +149,7 @@ pub fn init(languages: Arc<LanguageRegistry>, fs: Arc<dyn Fs>, node: NodeRuntime
         fs.clone(),
     ));
     let vtsls_adapter = Arc::new(vtsls::VtslsLspAdapter::new(node.clone(), fs.clone()));
+    let xml_lsp_adapter = Arc::new(xml::XmlLspAdapter);
     let yaml_lsp_adapter = Arc::new(yaml::YamlLspAdapter::new(node));
     let zig_lsp_adapter = Arc::new(zig::ZigLspAdapter);
     let zig_context_provider = Arc::new(zig::zig_task_context());
@@ -148,6 +157,7 @@ pub fn init(languages: Arc<LanguageRegistry>, fs: Arc<dyn Fs>, node: NodeRuntime
     let built_in_languages = [
         LanguageInfo {
             name: "bash",
+            adapters: vec![bash_lsp_adapter],
             context: Some(Arc::new(bash::bash_task_context())),
             ..Default::default()
         },
@@ -226,6 +236,11 @@ pub fn init(languages: Arc<LanguageRegistry>, fs: Arc<dyn Fs>, node: NodeRuntime
         LanguageInfo {
             name: "lua",
             adapters: vec![lua_lsp_adapter],
+            ..Default::default()
+        },
+        LanguageInfo {
+            name: "nix",
+            adapters: vec![nil_lsp_adapter, nixd_lsp_adapter],
             ..Default::default()
         },
         LanguageInfo {
@@ -312,6 +327,11 @@ pub fn init(languages: Arc<LanguageRegistry>, fs: Arc<dyn Fs>, node: NodeRuntime
             ..Default::default()
         },
         LanguageInfo {
+            name: "xml",
+            adapters: vec![xml_lsp_adapter],
+            ..Default::default()
+        },
+        LanguageInfo {
             name: "yaml",
             adapters: vec![yaml_lsp_adapter],
             ..Default::default()
@@ -325,6 +345,10 @@ pub fn init(languages: Arc<LanguageRegistry>, fs: Arc<dyn Fs>, node: NodeRuntime
         },
         LanguageInfo {
             name: "gitcommit",
+            ..Default::default()
+        },
+        LanguageInfo {
+            name: "git-rebase",
             ..Default::default()
         },
         LanguageInfo {

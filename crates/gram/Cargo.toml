@@ -2,10 +2,11 @@
 description = "What cannot be mended must be transcended."
 edition.workspace = true
 name = "gram"
-version = "1.0.0"
+version.workspace = true
+repository.workspace = true
 publish.workspace = true
+authors.workspace = true
 license = "GPL-3.0-or-later"
-authors = ["Kristoffer Grönlund <k@ziran.se>"]
 
 [lints]
 workspace = true
@@ -23,7 +24,7 @@ activity_indicator.workspace = true
 anyhow.workspace = true
 askpass.workspace = true
 assets.workspace = true
-bincode.workspace = true
+bitcode.workspace = true
 breadcrumbs.workspace = true
 clap.workspace = true
 cli.workspace = true
@@ -45,8 +46,6 @@ env_logger.workspace = true
 extension.workspace = true
 extension_host.workspace = true
 extensions_ui.workspace = true
-feature_flags.workspace = true
-feedback.workspace = true
 file_finder.workspace = true
 fs.workspace = true
 futures.workspace = true
@@ -65,7 +64,6 @@ gpui = { workspace = true, features = [
 gpui_tokio.workspace = true
 rayon.workspace = true
 
-http_client.workspace = true
 image_viewer.workspace = true
 inspector_ui.workspace = true
 install_cli.workspace = true
@@ -98,12 +96,10 @@ profiling.workspace = true
 project.workspace = true
 project_panel.workspace = true
 project_symbols.workspace = true
-proto.workspace = true
 recent_projects.workspace = true
 release_channel.workspace = true
 remote.workspace = true
 repl.workspace = true
-reqwest.workspace = true
 reqwest_client.workspace = true
 rope.workspace = true
 search.workspace = true
@@ -142,11 +138,9 @@ watch.workspace = true
 which_key.workspace = true
 workspace.workspace = true
 app_actions.workspace = true
-app_env_vars.workspace = true
 zlog.workspace = true
 zlog_settings.workspace = true
 chrono.workspace = true
-kdl = "6.5.0"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows.workspace = true
@@ -159,7 +153,6 @@ winresource = "0.1"
 ashpd.workspace = true
 
 [dev-dependencies]
-dap = { workspace = true, features = ["test-support"] }
 editor = { workspace = true, features = ["test-support"] }
 gpui = { workspace = true, features = ["test-support"] }
 image_viewer = { workspace = true, features = ["test-support"] }
@@ -174,7 +167,7 @@ workspace = { workspace = true, features = ["test-support"] }
 
 [package.metadata.bundle-dev]
 icon = ["resources/app-icon-dev@2x.png", "resources/app-icon-dev.png"]
-identifier = "se.ziran.Gram-Dev"
+identifier = "app.liten.Gram-Dev"
 name = "Gram Dev"
 osx_minimum_system_version = "10.15.7"
 osx_info_plist_exts = ["resources/info/*"]
@@ -182,11 +175,45 @@ osx_url_schemes = ["gram"]
 
 [package.metadata.bundle-stable]
 icon = ["resources/app-icon@2x.png", "resources/app-icon.png"]
-identifier = "se.ziran.Gram"
+identifier = "app.liten.Gram"
 name = "Gram"
 osx_minimum_system_version = "10.15.7"
 osx_info_plist_exts = ["resources/info/*"]
 osx_url_schemes = ["gram"]
 
 [package.metadata.cargo-machete]
-ignored = ["profiling", "zstd"]
+ignored = ["profiling", "zstd", "winresource"]
+
+[package.metadata.deb]
+name = "gram"
+maintainer = "Kristoffer Grönlund <k@ziran.se>"
+copyright = "2026, Kristoffer Grönlund"
+license-file = ["../../LICENSE-GPL", "0"]
+depends = "$auto"
+section = "editors"
+priority = "optional"
+
+extended-description = """\
+A code editor for humanoid apes and grumpy toads. \
+Gram is a fork of the Zed editor."""
+assets = [
+    ["target/release/gram", "usr/libexec/gram-editor", "755"],
+    ["target/release/cli", "usr/bin/gram", "755"],
+    ["resources/gram.desktop", "usr/share/applications/app.liten.Gram.desktop", "644"],
+    ["resources/app.liten.Gram.svg", "usr/share/icons/hicolor/scalable/apps/app.liten.Gram.svg", "644"],
+    ["resources/app.liten.Gram-symbolic.svg", "usr/share/icons/hicolor/symbolic/apps/app.liten.Gram-symbolic.svg", "644"],
+    ["../../assets/licenses.md", "usr/share/doc/gram/licenses.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "gram"
+summary = "A code editor for humanoid apes and grumpy toads"
+url = "https://gram-editor.com"
+assets = [
+    { source = "target/release/gram", dest = "/usr/libexec/gram-editor", mode = "755" },
+    { source = "target/release/cli", dest = "/usr/bin/gram", mode = "755" },
+    { source = "resources/gram.desktop", dest = "/usr/share/applications/app.liten.Gram.desktop", mode = "644" },
+    { source = "resources/app.liten.Gram.svg", dest = "/usr/share/icons/hicolor/scalable/apps/app.liten.Gram.svg", mode = "644" },
+    { source = "resources/app.liten.Gram-symbolic.svg", dest = "/usr/share/icons/hicolor/symbolic/apps/app.liten.Gram-symbolic.svg", mode = "644" },
+    { source = "assets/licenses.md", dest = "/usr/share/doc/gram/licenses.md", mode = "644", doc = true },
+]

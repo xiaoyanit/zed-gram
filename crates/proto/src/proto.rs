@@ -27,7 +27,6 @@ messages!(
     (ResolveToolchain, Background),
     (ResolveToolchainResponse, Background),
     (AddNotification, Foreground),
-    (AddProjectCollaborator, Foreground),
     (AddWorktree, Foreground),
     (AddWorktreeResponse, Foreground),
     (ApplyCodeAction, Background),
@@ -171,11 +170,10 @@ messages!(
     (RejoinRoomResponse, Foreground),
     (ReloadBuffers, Foreground),
     (ReloadBuffersResponse, Foreground),
-    (RemoveContact, Foreground),
-    (RemoveProjectCollaborator, Foreground),
+    (RescanDirectory, Foreground),
+    (RescanDirectoryResponse, Foreground),
     (RemoveWorktree, Foreground),
     (RenameProjectEntry, Foreground),
-    (RequestContact, Foreground),
     (ResolveCompletionDocumentation, Background),
     (ResolveCompletionDocumentationResponse, Background),
     (ResolveInlayHint, Background),
@@ -187,14 +185,12 @@ messages!(
     (RefreshCodeLens, Background),
     (GetCodeLens, Background),
     (GetCodeLensResponse, Background),
-    (RespondToContactRequest, Foreground),
     (RestartLanguageServers, Foreground),
     (StopLanguageServers, Background),
     (RoomUpdated, Foreground),
     (SaveBuffer, Foreground),
     (ShareProject, Foreground),
     (ShareProjectResponse, Foreground),
-    (ShowContacts, Foreground),
     (ShutdownRemoteServer, Foreground),
     (Stage, Background),
     (StartLanguageServer, Foreground),
@@ -217,7 +213,6 @@ messages!(
     (StashDrop, Background),
     (UpdateBuffer, Foreground),
     (UpdateBufferFile, Foreground),
-    (UpdateContacts, Foreground),
     (UpdateDiagnosticSummary, Foreground),
     (UpdateDiffBases, Foreground),
     (UpdateGitBranch, Background),
@@ -226,7 +221,6 @@ messages!(
     (UpdateNotification, Foreground),
     (UpdateParticipantLocation, Foreground),
     (UpdateProject, Foreground),
-    (UpdateProjectCollaborator, Foreground),
     (UpdateWorktree, Foreground),
     (UpdateWorktreeSettings, Foreground),
     (UpdateUserSettings, Background),
@@ -298,6 +292,7 @@ request_messages!(
     (DeleteProjectEntry, ProjectEntryResponse),
     (ExpandProjectEntry, ExpandProjectEntryResponse),
     (ExpandAllForProjectEntry, ExpandAllForProjectEntryResponse),
+    (RescanDirectory, RescanDirectoryResponse),
     (Follow, FollowResponse),
     (ApplyCodeActionKind, ApplyCodeActionKindResponse),
     (FormatBuffers, FormatBuffersResponse),
@@ -341,9 +336,7 @@ request_messages!(
     (RefreshCodeLens, Ack),
     (RejoinRoom, RejoinRoomResponse),
     (ReloadBuffers, ReloadBuffersResponse),
-    (RemoveContact, Ack),
     (RenameProjectEntry, ProjectEntryResponse),
-    (RequestContact, Ack),
     (
         ResolveCompletionDocumentation,
         ResolveCompletionDocumentationResponse
@@ -351,7 +344,6 @@ request_messages!(
     (ResolveInlayHint, ResolveInlayHintResponse),
     (GetDocumentColor, GetDocumentColorResponse),
     (GetColorPresentation, GetColorPresentationResponse),
-    (RespondToContactRequest, Ack),
     (SaveBuffer, BufferSaved),
     (Stage, Ack),
     (FindSearchCandidates, FindSearchCandidatesResponse),
@@ -456,7 +448,6 @@ lsp_messages!(
 
 entity_messages!(
     {project_id, ShareProject},
-    AddProjectCollaborator,
     AddWorktree,
     ApplyCodeAction,
     ApplyCompletionAdditionalEdits,
@@ -475,6 +466,7 @@ entity_messages!(
     DeleteProjectEntry,
     ExpandProjectEntry,
     ExpandAllForProjectEntry,
+    RescanDirectory,
     FindSearchCandidates,
     ApplyCodeActionKind,
     FormatBuffers,
@@ -514,7 +506,6 @@ entity_messages!(
     RefreshInlayHints,
     RefreshCodeLens,
     ReloadBuffers,
-    RemoveProjectCollaborator,
     RenameProjectEntry,
     ResolveCompletionDocumentation,
     ResolveInlayHint,
@@ -535,7 +526,6 @@ entity_messages!(
     UpdateDiffBases,
     UpdateLanguageServer,
     UpdateProject,
-    UpdateProjectCollaborator,
     UpdateWorktree,
     UpdateRepository,
     RemoveRepository,
@@ -756,28 +746,6 @@ pub fn split_repository_update(
         is_last_update: true,
         ..update
     }])
-}
-
-impl LspQuery {
-    pub fn query_name_and_write_permissions(&self) -> (&str, bool) {
-        match self.request {
-            Some(lsp_query::Request::GetHover(_)) => ("GetHover", false),
-            Some(lsp_query::Request::GetCodeActions(_)) => ("GetCodeActions", true),
-            Some(lsp_query::Request::GetSignatureHelp(_)) => ("GetSignatureHelp", false),
-            Some(lsp_query::Request::GetCodeLens(_)) => ("GetCodeLens", true),
-            Some(lsp_query::Request::GetDocumentDiagnostics(_)) => {
-                ("GetDocumentDiagnostics", false)
-            }
-            Some(lsp_query::Request::GetDefinition(_)) => ("GetDefinition", false),
-            Some(lsp_query::Request::GetDeclaration(_)) => ("GetDeclaration", false),
-            Some(lsp_query::Request::GetTypeDefinition(_)) => ("GetTypeDefinition", false),
-            Some(lsp_query::Request::GetImplementation(_)) => ("GetImplementation", false),
-            Some(lsp_query::Request::GetReferences(_)) => ("GetReferences", false),
-            Some(lsp_query::Request::GetDocumentColor(_)) => ("GetDocumentColor", false),
-            Some(lsp_query::Request::InlayHints(_)) => ("InlayHints", false),
-            None => ("<unknown>", true),
-        }
-    }
 }
 
 #[cfg(test)]

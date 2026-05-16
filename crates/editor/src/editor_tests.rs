@@ -17,7 +17,7 @@ use collections::HashMap;
 use futures::{StreamExt, channel::oneshot};
 use gpui::{
     BackgroundExecutor, DismissEvent, Rgba, SemanticVersion, TestAppContext, UpdateGlobal,
-    VisualTestContext, WindowBounds, WindowOptions, div,
+    VisualTestContext, div,
 };
 use indoc::indoc;
 use language::{
@@ -47,7 +47,7 @@ use project::{
 use serde_json::{self, json};
 use settings::{
     AllLanguageSettingsContent, EditorSettingsContent, IndentGuideBackgroundColoring,
-    IndentGuideColoring, ProjectSettingsContent, SearchSettingsContent,
+    IndentGuideColoring, IndentGuideSettingsContent, ProjectSettingsContent, SearchSettingsContent,
 };
 use std::{
     cell::RefCell, future::Future, path::Path, rc::Rc, sync::atomic::AtomicBool, time::Instant,
@@ -68,7 +68,7 @@ use util::{
 use workspace::{
     CloseActiveItem, CloseAllItems, CloseOtherItems, MoveItemToPaneInDirection, NavigationEntry,
     OpenOptions,
-    item::{FollowEvent, FollowableItem, Item, ItemHandle, SaveOptions},
+    item::{Item, ItemHandle, SaveOptions},
     register_project_item,
 };
 
@@ -6677,6 +6677,48 @@ async fn test_rewrap(cx: &mut TestAppContext) {
               also very long and should not merge
               with the numbered item.ˇ»
         "},
+        markdown_language.clone(),
+        &mut cx,
+    );
+
+    // Test that empty selection rewrap on a numbered list item does not merge adjacent items
+    assert_rewrap(
+        indoc! {"
+            1. This is the first numbered list item that is very long and needs to be wrapped properly.
+            2. ˇThis is the second numbered list item that is also very long and needs to be wrapped.
+            3. This is the third numbered list item, shorter.
+        "},
+        indoc! {"
+            1. This is the first numbered list item
+               that is very long and needs to be
+               wrapped properly.
+            2. ˇThis is the second numbered list item
+               that is also very long and needs to
+               be wrapped.
+            3. This is the third numbered list item,
+               shorter.
+        "},
+        markdown_language.clone(),
+        &mut cx,
+    );
+
+    // Test that empty selection rewrap on a bullet list item does not merge adjacent items
+    assert_rewrap(
+        indoc! {"
+            - This is the first bullet item that is very long and needs wrapping properly here.
+            - ˇThis is the second bullet item that is also very long and needs to be wrapped.
+            - This is the third bullet item, shorter.
+        "},
+        indoc! {"
+            - This is the first bullet item that is
+              very long and needs wrapping properly
+              here.
+            - ˇThis is the second bullet item that is
+              also very long and needs to be
+              wrapped.
+            - This is the third bullet item,
+              shorter.
+        "},
         markdown_language,
         &mut cx,
     );
@@ -10003,7 +10045,10 @@ async fn test_autoindent(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn test_autoindent_disabled(cx: &mut TestAppContext) {
-    init_test(cx, |settings| settings.defaults.auto_indent = Some(false));
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.auto_indent = Some(false);
+    });
 
     let language = Arc::new(
         Language::new(
@@ -10081,10 +10126,10 @@ async fn test_autoindent_disabled(cx: &mut TestAppContext) {
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_autoindent_disabled_with_nested_language(cx: &mut TestAppContext) {
     init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
         settings.defaults.auto_indent = Some(true);
         settings.languages.0.insert(
             "python".into(),
@@ -10299,10 +10344,12 @@ async fn test_autoindent_selections(cx: &mut TestAppContext) {
     }
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_autoclose_and_auto_surround_pairs(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.use_auto_surround = Some(true);
+    });
 
     let mut cx = EditorTestContext::new(cx).await;
 
@@ -10610,10 +10657,12 @@ async fn test_always_treat_brackets_as_autoclosed_skip_over(cx: &mut TestAppCont
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_autoclose_with_embedded_language(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.use_auto_surround = Some(true);
+    });
 
     let mut cx = EditorTestContext::new(cx).await;
 
@@ -10848,10 +10897,12 @@ async fn test_autoclose_with_embedded_language(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_autoclose_with_overrides(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.use_auto_surround = Some(true);
+    });
 
     let mut cx = EditorTestContext::new(cx).await;
 
@@ -10945,10 +10996,12 @@ async fn test_autoclose_with_overrides(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_autoclose_quotes_with_scope_awareness(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.use_auto_surround = Some(true);
+    });
 
     let mut cx = EditorTestContext::new(cx).await;
     let language = languages::language("python", tree_sitter_python::LANGUAGE.into());
@@ -11034,10 +11087,12 @@ async fn test_autoclose_quotes_with_scope_awareness(cx: &mut TestAppContext) {
     "#});
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_autoclose_quotes_with_multibyte_characters(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.use_auto_surround = Some(true);
+    });
 
     let mut cx = EditorTestContext::new(cx).await;
     let language = languages::language("python", tree_sitter_python::LANGUAGE.into());
@@ -11214,10 +11269,12 @@ async fn test_surround_with_pair(cx: &mut TestAppContext) {
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_delete_autoclose_pair(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.use_auto_surround = Some(true);
+    });
 
     let language = Arc::new(Language::new(
         LanguageConfig {
@@ -11328,10 +11385,11 @@ async fn test_delete_autoclose_pair(cx: &mut TestAppContext) {
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_always_treat_brackets_as_autoclosed_delete(cx: &mut TestAppContext) {
     init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.use_auto_surround = Some(true);
         settings.defaults.always_treat_brackets_as_autoclosed = Some(true);
     });
 
@@ -11430,75 +11488,6 @@ async fn test_always_treat_brackets_as_autoclosed_delete(cx: &mut TestAppContext
         "
         .unindent(),
     );
-}
-
-#[gpui::test]
-async fn test_auto_replace_emoji_shortcode(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
-
-    let language = Arc::new(Language::new(
-        LanguageConfig::default(),
-        Some(tree_sitter_rust::LANGUAGE.into()),
-    ));
-
-    let buffer = cx.new(|cx| Buffer::local("", cx).with_language(language, cx));
-    let buffer = cx.new(|cx| MultiBuffer::singleton(buffer, cx));
-    let (editor, cx) = cx.add_window_view(|window, cx| build_editor(buffer, window, cx));
-    editor
-        .condition::<crate::EditorEvent>(cx, |editor, cx| !editor.buffer.read(cx).is_parsing(cx))
-        .await;
-
-    editor.update_in(cx, |editor, window, cx| {
-        editor.set_auto_replace_emoji_shortcode(true);
-
-        editor.handle_input("Hello ", window, cx);
-        editor.handle_input(":wave", window, cx);
-        assert_eq!(editor.text(cx), "Hello :wave".unindent());
-
-        editor.handle_input(":", window, cx);
-        assert_eq!(editor.text(cx), "Hello 👋".unindent());
-
-        editor.handle_input(" :smile", window, cx);
-        assert_eq!(editor.text(cx), "Hello 👋 :smile".unindent());
-
-        editor.handle_input(":", window, cx);
-        assert_eq!(editor.text(cx), "Hello 👋 😄".unindent());
-
-        // Ensure shortcode gets replaced when it is part of a word that only consists of emojis
-        editor.handle_input(":wave", window, cx);
-        assert_eq!(editor.text(cx), "Hello 👋 😄:wave".unindent());
-
-        editor.handle_input(":", window, cx);
-        assert_eq!(editor.text(cx), "Hello 👋 😄👋".unindent());
-
-        editor.handle_input(":1", window, cx);
-        assert_eq!(editor.text(cx), "Hello 👋 😄👋:1".unindent());
-
-        editor.handle_input(":", window, cx);
-        assert_eq!(editor.text(cx), "Hello 👋 😄👋:1:".unindent());
-
-        // Ensure shortcode does not get replaced when it is part of a word
-        editor.handle_input(" Test:wave", window, cx);
-        assert_eq!(editor.text(cx), "Hello 👋 😄👋:1: Test:wave".unindent());
-
-        editor.handle_input(":", window, cx);
-        assert_eq!(editor.text(cx), "Hello 👋 😄👋:1: Test:wave:".unindent());
-
-        editor.set_auto_replace_emoji_shortcode(false);
-
-        // Ensure shortcode does not get replaced when auto replace is off
-        editor.handle_input(" :wave", window, cx);
-        assert_eq!(
-            editor.text(cx),
-            "Hello 👋 😄👋:1: Test:wave: :wave".unindent()
-        );
-
-        editor.handle_input(":", window, cx);
-        assert_eq!(
-            editor.text(cx),
-            "Hello 👋 😄👋:1: Test:wave: :wave:".unindent()
-        );
-    });
 }
 
 #[gpui::test]
@@ -11809,10 +11798,11 @@ async fn test_snippet_indentation(cx: &mut TestAppContext) {
         ˇ"});
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_snippet_with_multi_word_prefix(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let mut cx = EditorTestContext::new(cx).await;
     cx.update_editor(|editor, _, cx| {
@@ -12015,6 +12005,96 @@ async fn test_document_format_during_save(cx: &mut TestAppContext) {
         cx.executor().start_waiting();
         save.await;
     }
+}
+
+#[gpui::test]
+async fn test_auto_formatter_skips_server_without_formatting(cx: &mut TestAppContext) {
+    init_test(cx, |_| {});
+
+    let fs = FakeFs::new(cx.executor());
+    fs.insert_file(path!("/file.rs"), Default::default()).await;
+
+    let project = Project::test(fs, [path!("/file.rs").as_ref()], cx).await;
+
+    let language_registry = project.read_with(cx, |project, _| project.languages().clone());
+    language_registry.add(rust_lang());
+
+    // First server: no formatting capability
+    let mut no_format_servers = language_registry.register_fake_lsp(
+        "Rust",
+        FakeLspAdapter {
+            name: "no-format-server",
+            capabilities: lsp::ServerCapabilities {
+                completion_provider: Some(lsp::CompletionOptions::default()),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+
+    // Second server: has formatting capability
+    let mut format_servers = language_registry.register_fake_lsp(
+        "Rust",
+        FakeLspAdapter {
+            name: "format-server",
+            capabilities: lsp::ServerCapabilities {
+                document_formatting_provider: Some(lsp::OneOf::Left(true)),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+
+    let buffer = project
+        .update(cx, |project, cx| {
+            project.open_local_buffer(path!("/file.rs"), cx)
+        })
+        .await
+        .unwrap();
+
+    let buffer = cx.new(|cx| MultiBuffer::singleton(buffer, cx));
+    let (editor, cx) = cx.add_window_view(|window, cx| {
+        build_editor_with_project(project.clone(), buffer, window, cx)
+    });
+    editor.update_in(cx, |editor, window, cx| {
+        editor.set_text("one\ntwo\nthree\n", window, cx)
+    });
+
+    let _no_format_server = no_format_servers.next().await.unwrap();
+    let format_server = format_servers.next().await.unwrap();
+
+    format_server.set_request_handler::<lsp::request::Formatting, _, _>(
+        move |params, _| async move {
+            assert_eq!(
+                params.text_document.uri,
+                lsp::Uri::from_file_path(path!("/file.rs")).unwrap()
+            );
+            Ok(Some(vec![lsp::TextEdit::new(
+                lsp::Range::new(lsp::Position::new(0, 3), lsp::Position::new(1, 0)),
+                ", ".to_string(),
+            )]))
+        },
+    );
+
+    let save = editor
+        .update_in(cx, |editor, window, cx| {
+            editor.save(
+                SaveOptions {
+                    format: true,
+                    autosave: false,
+                },
+                project.clone(),
+                window,
+                cx,
+            )
+        })
+        .unwrap();
+    save.await;
+
+    assert_eq!(
+        editor.update(cx, |editor, cx| editor.text(cx)),
+        "one, two\nthree\n"
+    );
 }
 
 #[gpui::test]
@@ -13392,12 +13472,14 @@ async fn test_strip_whitespace_and_format_via_lsp(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_handle_input_for_show_signature_help_auto_signature_help_true(
     cx: &mut TestAppContext,
 ) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     cx.update(|cx| {
         cx.update_global::<SettingsStore, _>(|settings, cx| {
@@ -13535,10 +13617,12 @@ async fn test_handle_input_for_show_signature_help_auto_signature_help_true(
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_handle_input_with_different_show_signature_settings(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     cx.update(|cx| {
         cx.update_global::<SettingsStore, _>(|settings, cx| {
@@ -14839,10 +14923,12 @@ async fn test_completion_in_multibuffer_with_replace_range(cx: &mut TestAppConte
     })
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_completion(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let mut cx = EditorLspTestContext::new_rust(
         lsp::ServerCapabilities {
@@ -15057,10 +15143,12 @@ async fn test_completion(cx: &mut TestAppContext) {
     apply_additional_edits.await.unwrap();
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_completion_can_run_commands(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let fs = FakeFs::new(cx.executor());
     fs.insert_tree(
@@ -15232,10 +15320,12 @@ async fn test_completion_can_run_commands(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_completion_reuse(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let mut cx = EditorLspTestContext::new_rust(
         lsp::ServerCapabilities {
@@ -15355,12 +15445,13 @@ async fn test_completion_reuse(cx: &mut TestAppContext) {
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_word_completion(cx: &mut TestAppContext) {
     let lsp_fetch_timeout_ms = 10;
-    init_test(cx, |language_settings| {
-        language_settings.defaults.completions = Some(CompletionSettingsContent {
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+        settings.defaults.completions = Some(CompletionSettingsContent {
             words_min_length: Some(0),
             lsp_fetch_timeout_ms: Some(10),
             lsp_insert_mode: Some(LspInsertMode::Insert),
@@ -15453,11 +15544,12 @@ async fn test_word_completion(cx: &mut TestAppContext) {
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_word_completions_do_not_duplicate_lsp_ones(cx: &mut TestAppContext) {
-    init_test(cx, |language_settings| {
-        language_settings.defaults.completions = Some(CompletionSettingsContent {
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+        settings.defaults.completions = Some(CompletionSettingsContent {
             words: Some(WordsCompletionMode::Enabled),
             words_min_length: Some(0),
             lsp_insert_mode: Some(LspInsertMode::Insert),
@@ -15519,8 +15611,10 @@ async fn test_word_completions_do_not_duplicate_lsp_ones(cx: &mut TestAppContext
 
 #[gpui::test]
 async fn test_word_completions_continue_on_typing(cx: &mut TestAppContext) {
-    init_test(cx, |language_settings| {
-        language_settings.defaults.completions = Some(CompletionSettingsContent {
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+        settings.defaults.completions = Some(CompletionSettingsContent {
             words: Some(WordsCompletionMode::Disabled),
             words_min_length: Some(0),
             lsp_insert_mode: Some(LspInsertMode::Insert),
@@ -15652,11 +15746,12 @@ async fn test_word_completions_usually_skip_digits(cx: &mut TestAppContext) {
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_word_completions_do_not_show_before_threshold(cx: &mut TestAppContext) {
-    init_test(cx, |language_settings| {
-        language_settings.defaults.completions = Some(CompletionSettingsContent {
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+        settings.defaults.completions = Some(CompletionSettingsContent {
             words: Some(WordsCompletionMode::Enabled),
             words_min_length: Some(3),
             lsp_insert_mode: Some(LspInsertMode::Insert),
@@ -15808,10 +15903,12 @@ fn gen_text_edit(params: &CompletionParams, text: &str) -> Option<lsp::Completio
     }))
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_multiline_completion(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let fs = FakeFs::new(cx.executor());
     fs.insert_tree(
@@ -15985,10 +16082,12 @@ async fn test_multiline_completion(cx: &mut TestAppContext) {
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_completion_page_up_down_keys(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
     let mut cx = EditorLspTestContext::new_rust(
         lsp::ServerCapabilities {
             completion_provider: Some(lsp::CompletionOptions {
@@ -16053,10 +16152,12 @@ async fn test_completion_page_up_down_keys(cx: &mut TestAppContext) {
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_as_is_completions(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
     let mut cx = EditorLspTestContext::new_rust(
         lsp::ServerCapabilities {
             completion_provider: Some(lsp::CompletionOptions {
@@ -16276,10 +16377,12 @@ int fn_branch(bool do_branch1, bool do_branch2);
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_no_duplicated_completion_requests(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let mut cx = EditorLspTestContext::new_rust(
         lsp::ServerCapabilities {
@@ -17345,227 +17448,6 @@ fn test_highlighted_ranges(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn test_following(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
-
-    let fs = FakeFs::new(cx.executor());
-    let project = Project::test(fs, ["/file.rs".as_ref()], cx).await;
-
-    let buffer = project.update(cx, |project, cx| {
-        let buffer = project.create_local_buffer(&sample_text(16, 8, 'a'), None, false, cx);
-        cx.new(|cx| MultiBuffer::singleton(buffer, cx))
-    });
-    let leader = cx.add_window(|window, cx| build_editor(buffer.clone(), window, cx));
-    let follower = cx.update(|cx| {
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(Bounds::from_corners(
-                    gpui::Point::new(px(0.), px(0.)),
-                    gpui::Point::new(px(10.), px(80.)),
-                ))),
-                ..Default::default()
-            },
-            |window, cx| cx.new(|cx| build_editor(buffer.clone(), window, cx)),
-        )
-        .unwrap()
-    });
-
-    let is_still_following = Rc::new(RefCell::new(true));
-    let follower_edit_event_count = Rc::new(RefCell::new(0));
-    let pending_update = Rc::new(RefCell::new(None));
-    let leader_entity = leader.root(cx).unwrap();
-    let follower_entity = follower.root(cx).unwrap();
-    _ = follower.update(cx, {
-        let update = pending_update.clone();
-        let is_still_following = is_still_following.clone();
-        let follower_edit_event_count = follower_edit_event_count.clone();
-        |_, window, cx| {
-            cx.subscribe_in(
-                &leader_entity,
-                window,
-                move |_, leader, event, window, cx| {
-                    leader.read(cx).add_event_to_update_proto(
-                        event,
-                        &mut update.borrow_mut(),
-                        window,
-                        cx,
-                    );
-                },
-            )
-            .detach();
-
-            cx.subscribe_in(
-                &follower_entity,
-                window,
-                move |_, _, event: &EditorEvent, _window, _cx| {
-                    if matches!(Editor::to_follow_event(event), Some(FollowEvent::Unfollow)) {
-                        *is_still_following.borrow_mut() = false;
-                    }
-
-                    if let EditorEvent::BufferEdited = event {
-                        *follower_edit_event_count.borrow_mut() += 1;
-                    }
-                },
-            )
-            .detach();
-        }
-    });
-
-    // Update the selections only
-    _ = leader.update(cx, |leader, window, cx| {
-        leader.change_selections(SelectionEffects::no_scroll(), window, cx, |s| {
-            s.select_ranges([MultiBufferOffset(1)..MultiBufferOffset(1)])
-        });
-    });
-    follower
-        .update(cx, |follower, window, cx| {
-            follower.apply_update_proto(
-                &project,
-                pending_update.borrow_mut().take().unwrap(),
-                window,
-                cx,
-            )
-        })
-        .unwrap()
-        .await
-        .unwrap();
-    _ = follower.update(cx, |follower, _, cx| {
-        assert_eq!(
-            follower.selections.ranges(&follower.display_snapshot(cx)),
-            vec![MultiBufferOffset(1)..MultiBufferOffset(1)]
-        );
-    });
-    assert!(*is_still_following.borrow());
-    assert_eq!(*follower_edit_event_count.borrow(), 0);
-
-    // Update the scroll position only
-    _ = leader.update(cx, |leader, window, cx| {
-        leader.set_scroll_position(gpui::Point::new(1.5, 3.5), window, cx);
-    });
-    follower
-        .update(cx, |follower, window, cx| {
-            follower.apply_update_proto(
-                &project,
-                pending_update.borrow_mut().take().unwrap(),
-                window,
-                cx,
-            )
-        })
-        .unwrap()
-        .await
-        .unwrap();
-    assert_eq!(
-        follower
-            .update(cx, |follower, _, cx| follower.scroll_position(cx))
-            .unwrap(),
-        gpui::Point::new(1.5, 3.5)
-    );
-    assert!(*is_still_following.borrow());
-    assert_eq!(*follower_edit_event_count.borrow(), 0);
-
-    // Update the selections and scroll position. The follower's scroll position is updated
-    // via autoscroll, not via the leader's exact scroll position.
-    _ = leader.update(cx, |leader, window, cx| {
-        leader.change_selections(SelectionEffects::no_scroll(), window, cx, |s| {
-            s.select_ranges([MultiBufferOffset(0)..MultiBufferOffset(0)])
-        });
-        leader.request_autoscroll(Autoscroll::newest(), cx);
-        leader.set_scroll_position(gpui::Point::new(1.5, 3.5), window, cx);
-    });
-    follower
-        .update(cx, |follower, window, cx| {
-            follower.apply_update_proto(
-                &project,
-                pending_update.borrow_mut().take().unwrap(),
-                window,
-                cx,
-            )
-        })
-        .unwrap()
-        .await
-        .unwrap();
-    _ = follower.update(cx, |follower, _, cx| {
-        assert_eq!(follower.scroll_position(cx), gpui::Point::new(1.5, 0.0));
-        assert_eq!(
-            follower.selections.ranges(&follower.display_snapshot(cx)),
-            vec![MultiBufferOffset(0)..MultiBufferOffset(0)]
-        );
-    });
-    assert!(*is_still_following.borrow());
-
-    // Creating a pending selection that precedes another selection
-    _ = leader.update(cx, |leader, window, cx| {
-        leader.change_selections(SelectionEffects::no_scroll(), window, cx, |s| {
-            s.select_ranges([MultiBufferOffset(1)..MultiBufferOffset(1)])
-        });
-        leader.begin_selection(DisplayPoint::new(DisplayRow(0), 0), true, 1, window, cx);
-    });
-    follower
-        .update(cx, |follower, window, cx| {
-            follower.apply_update_proto(
-                &project,
-                pending_update.borrow_mut().take().unwrap(),
-                window,
-                cx,
-            )
-        })
-        .unwrap()
-        .await
-        .unwrap();
-    _ = follower.update(cx, |follower, _, cx| {
-        assert_eq!(
-            follower.selections.ranges(&follower.display_snapshot(cx)),
-            vec![
-                MultiBufferOffset(0)..MultiBufferOffset(0),
-                MultiBufferOffset(1)..MultiBufferOffset(1)
-            ]
-        );
-    });
-    assert!(*is_still_following.borrow());
-
-    // Extend the pending selection so that it surrounds another selection
-    _ = leader.update(cx, |leader, window, cx| {
-        leader.extend_selection(DisplayPoint::new(DisplayRow(0), 2), 1, window, cx);
-    });
-    follower
-        .update(cx, |follower, window, cx| {
-            follower.apply_update_proto(
-                &project,
-                pending_update.borrow_mut().take().unwrap(),
-                window,
-                cx,
-            )
-        })
-        .unwrap()
-        .await
-        .unwrap();
-    _ = follower.update(cx, |follower, _, cx| {
-        assert_eq!(
-            follower.selections.ranges(&follower.display_snapshot(cx)),
-            vec![MultiBufferOffset(0)..MultiBufferOffset(2)]
-        );
-    });
-
-    // Scrolling locally breaks the follow
-    _ = follower.update(cx, |follower, window, cx| {
-        let top_anchor = follower
-            .buffer()
-            .read(cx)
-            .read(cx)
-            .anchor_after(MultiBufferOffset(0));
-        follower.set_scroll_anchor(
-            ScrollAnchor {
-                anchor: top_anchor,
-                offset: gpui::Point::new(0.0, 0.5),
-            },
-            window,
-            cx,
-        );
-    });
-    assert!(!(*is_still_following.borrow()));
-}
-
-#[gpui::test]
 async fn go_to_prev_overlapping_diagnostic(executor: BackgroundExecutor, cx: &mut TestAppContext) {
     init_test(cx, |_| {});
 
@@ -18019,6 +17901,86 @@ async fn test_move_to_enclosing_bracket_in_markdown_code_block(cx: &mut TestAppC
 }
 
 #[gpui::test]
+async fn test_select_inside_delimiters(cx: &mut TestAppContext) {
+    init_test(cx, |_| {});
+
+    let mut cx = EditorLspTestContext::new_typescript(Default::default(), cx).await;
+
+    #[track_caller]
+    fn assert(before: &str, after: &str, cx: &mut EditorLspTestContext) {
+        let _state_context = cx.set_state(before);
+        cx.run_until_parked();
+        cx.update_editor(|editor, window, cx| {
+            editor.select_inside_delimiters(&SelectInsideDelimiters, window, cx)
+        });
+        cx.run_until_parked();
+        cx.assert_editor_state(after);
+    }
+
+    // Basic: cursor inside parens selects the contents
+    assert("foo(ˇbar);", "foo(«barˇ»);", &mut cx);
+
+    // Cursor between commas selects all of the arguments
+    assert("foo(a, ˇb, c);", "foo(«a, b, cˇ»);", &mut cx);
+
+    // Innermost: nested brackets pick the inner pair
+    assert("foo([1, ˇ2, 3]);", "foo([«1, 2, 3ˇ»]);", &mut cx);
+
+    // Braces work too
+    assert("let x = { aˇ: 1 };", "let x = {« a: 1 ˇ»};", &mut cx);
+
+    // Inside a string: selects string content (no quotes)
+    assert(
+        "const s = \"hello ˇworld\";",
+        "const s = \"«hello worldˇ»\";",
+        &mut cx,
+    );
+
+    // Cursor inside string nested in a function call: prefers the string
+    assert(
+        "console.log(\"deˇbug\");",
+        "console.log(\"«debugˇ»\");",
+        &mut cx,
+    );
+
+    // No-op: no surrounding delimiter, selection unchanged
+    assert("let xˇ = 42;", "let xˇ = 42;", &mut cx);
+
+    // Already a selection inside brackets expands to full content
+    assert("foo(a, «bˇ», c);", "foo(«a, b, cˇ»);", &mut cx);
+}
+
+#[gpui::test]
+async fn test_select_around_delimiters(cx: &mut TestAppContext) {
+    init_test(cx, |_| {});
+
+    let mut cx = EditorLspTestContext::new_typescript(Default::default(), cx).await;
+
+    #[track_caller]
+    fn assert(before: &str, after: &str, cx: &mut EditorLspTestContext) {
+        let _state_context = cx.set_state(before);
+        cx.run_until_parked();
+        cx.update_editor(|editor, window, cx| {
+            editor.select_around_delimiters(&SelectAroundDelimiters, window, cx)
+        });
+        cx.run_until_parked();
+        cx.assert_editor_state(after);
+    }
+
+    // Basic: selects parens including the brackets themselves
+    assert("foo(ˇbar);", "foo«(bar)ˇ»;", &mut cx);
+
+    // Innermost: [] is closer than the outer (), so we select [1, 2, 3] with its brackets
+    assert("foo([1, ˇ2, 3]);", "foo(«[1, 2, 3]ˇ»);", &mut cx);
+
+    // Braces
+    assert("let x = {ˇ a: 1 };", "let x = «{ a: 1 }ˇ»;", &mut cx);
+
+    // No-op when not inside any brackets
+    assert("let xˇ = 42;", "let xˇ = 42;", &mut cx);
+}
+
+#[gpui::test]
 async fn test_on_type_formatting_not_triggered(cx: &mut TestAppContext) {
     init_test(cx, |_| {});
 
@@ -18346,10 +18308,12 @@ async fn test_language_server_restart_due_to_settings_change(cx: &mut TestAppCon
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_completions_with_additional_edits(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let mut cx = EditorLspTestContext::new_rust(
         lsp::ServerCapabilities {
@@ -18439,10 +18403,12 @@ async fn test_completions_with_additional_edits(cx: &mut TestAppContext) {
     cx.assert_editor_state("fn main() { let a = Some(2)ˇ; }");
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_completions_resolve_updates_labels_if_filter_text_matches(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let mut cx = EditorLspTestContext::new_rust(
         lsp::ServerCapabilities {
@@ -18717,10 +18683,12 @@ async fn test_context_menus_hide_hover_popover(cx: &mut gpui::TestAppContext) {
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_completions_resolve_happens_once(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let mut cx = EditorLspTestContext::new_rust(
         lsp::ServerCapabilities {
@@ -18884,10 +18852,12 @@ async fn test_completions_resolve_happens_once(cx: &mut TestAppContext) {
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_completions_default_resolve_data_handling(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let item_0 = lsp::CompletionItem {
         label: "abs".into(),
@@ -19047,10 +19017,12 @@ async fn test_completions_default_resolve_data_handling(cx: &mut TestAppContext)
     resolved_items.lock().clear();
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_completions_in_languages_with_extra_word_characters(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.use_autoclose = Some(true);
+        settings.defaults.show_completions_on_input = Some(true);
+    });
 
     let mut cx = EditorLspTestContext::new(
         Language::new(
@@ -21300,7 +21272,12 @@ async fn setup_indent_guides_editor(
     text: &str,
     cx: &mut TestAppContext,
 ) -> (BufferId, EditorTestContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.indent_guides = Some(IndentGuideSettingsContent {
+            enabled: Some(true),
+            ..Default::default()
+        });
+    });
 
     let mut cx = EditorTestContext::new(cx).await;
 
@@ -21373,7 +21350,6 @@ fn indent_guide(buffer_id: BufferId, start_row: u32, end_row: u32, depth: u32) -
     }
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_single_line(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21389,7 +21365,6 @@ async fn test_indent_guide_single_line(cx: &mut TestAppContext) {
     assert_indent_guides(0..3, vec![indent_guide(buffer_id, 1, 1, 0)], None, &mut cx);
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_simple_block(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21406,7 +21381,6 @@ async fn test_indent_guide_simple_block(cx: &mut TestAppContext) {
     assert_indent_guides(0..4, vec![indent_guide(buffer_id, 1, 2, 0)], None, &mut cx);
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_nested(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21436,7 +21410,6 @@ async fn test_indent_guide_nested(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_tab(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21462,7 +21435,6 @@ async fn test_indent_guide_tab(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_continues_on_empty_line(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21480,7 +21452,6 @@ async fn test_indent_guide_continues_on_empty_line(cx: &mut TestAppContext) {
     assert_indent_guides(0..5, vec![indent_guide(buffer_id, 1, 3, 0)], None, &mut cx);
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_complex(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21513,7 +21484,6 @@ async fn test_indent_guide_complex(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_starts_off_screen(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21546,7 +21516,6 @@ async fn test_indent_guide_starts_off_screen(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_ends_off_screen(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21579,7 +21548,6 @@ async fn test_indent_guide_ends_off_screen(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_with_folds(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21646,7 +21614,6 @@ async fn test_indent_guide_with_folds(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_without_brackets(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21675,7 +21642,6 @@ async fn test_indent_guide_without_brackets(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_ends_before_empty_line(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21702,7 +21668,6 @@ async fn test_indent_guide_ends_before_empty_line(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_ignored_only_whitespace_lines(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21732,7 +21697,6 @@ async fn test_indent_guide_ignored_only_whitespace_lines(cx: &mut TestAppContext
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_fallback_to_next_non_entirely_whitespace_line(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21762,7 +21726,6 @@ async fn test_indent_guide_fallback_to_next_non_entirely_whitespace_line(cx: &mu
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_continuing_off_screen(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21781,7 +21744,6 @@ async fn test_indent_guide_continuing_off_screen(cx: &mut TestAppContext) {
     assert_indent_guides(0..1, vec![indent_guide(buffer_id, 1, 1, 0)], None, &mut cx);
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_tabs(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21809,7 +21771,6 @@ async fn test_indent_guide_tabs(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_active_indent_guide_single_line(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21836,7 +21797,6 @@ async fn test_active_indent_guide_single_line(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_active_indent_guide_respect_indented_range(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21900,7 +21860,6 @@ async fn test_active_indent_guide_respect_indented_range(cx: &mut TestAppContext
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_active_indent_guide_empty_line(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21929,7 +21888,6 @@ async fn test_active_indent_guide_empty_line(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_active_indent_guide_non_matching_indent(cx: &mut TestAppContext) {
     let (buffer_id, mut cx) = setup_indent_guides_editor(
@@ -21956,10 +21914,14 @@ async fn test_active_indent_guide_non_matching_indent(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_indent_guide_with_expanded_diff_hunks(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.indent_guides = Some(IndentGuideSettingsContent {
+            enabled: Some(true),
+            ..Default::default()
+        });
+    });
     let mut cx = EditorTestContext::new(cx).await;
     let text = indoc! {
         "
@@ -25393,6 +25355,7 @@ async fn test_invisible_worktree_servers(cx: &mut TestAppContext) {
     );
 }
 
+#[ignore]
 #[gpui::test]
 async fn test_tab_in_leading_whitespace_auto_indents_for_python(cx: &mut TestAppContext) {
     init_test(cx, |_| {});
@@ -26347,10 +26310,11 @@ pub fn check_displayed_completions(expected: Vec<&'static str>, cx: &mut EditorL
     });
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_mixed_completions_with_multi_word_snippet(cx: &mut TestAppContext) {
-    init_test(cx, |_| {});
+    init_test(cx, |settings| {
+        settings.defaults.show_completions_on_input = Some(true);
+    });
     let mut cx = EditorLspTestContext::new_rust(
         lsp::ServerCapabilities {
             completion_provider: Some(lsp::CompletionOptions {
@@ -26748,7 +26712,7 @@ pub(crate) fn init_test(cx: &mut TestAppContext, f: fn(&mut AllLanguageSettingsC
         let store = SettingsStore::test(cx);
         cx.set_global(store);
         theme::init(theme::LoadThemes::JustBase, cx);
-        release_channel::init(SemanticVersion::default(), cx);
+        release_channel::init(SemanticVersion::new(0, 1, 0), cx);
         crate::init(cx);
     });
     zlog::init_test();

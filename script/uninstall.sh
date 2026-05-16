@@ -20,13 +20,13 @@ prompt_remove_preferences() {
     printf "Do you want to keep your Gram preferences? [Y/n] "
     read -r response
     case "$response" in
-        [nN]|[nN][oO])
-            rm -rf "$HOME/.config/gram"
-            echo "Preferences removed."
-            ;;
-        *)
-            echo "Preferences kept."
-            ;;
+    [nN] | [nN][oO])
+        rm -rf "$HOME/.config/gram"
+        echo "Preferences removed."
+        ;;
+    *)
+        echo "Preferences kept."
+        ;;
     esac
 }
 
@@ -54,24 +54,6 @@ linux() {
         suffix="-$channel"
     fi
 
-    appid=""
-    db_suffix="stable"
-    case "$channel" in
-      stable)
-        appid="se.ziran.Gram"
-        db_suffix="stable"
-        ;;
-      dev)
-        appid="se.ziran.Gram-Dev"
-        db_suffix="dev"
-        ;;
-      *)
-        echo "Unknown release channel: ${channel}. Using stable app ID."
-        appid="se.ziran.Gram"
-        db_suffix="stable"
-        ;;
-    esac
-
     # Remove the app directory
     rm -rf "$HOME/.local/gram$suffix.app"
 
@@ -79,13 +61,13 @@ linux() {
     rm -f "$HOME/.local/bin/gram"
 
     # Remove the .desktop file
-    rm -f "$HOME/.local/share/applications/${appid}.desktop"
+    rm -f "$HOME/.local/share/applications/gram$suffix.desktop"
 
     # Remove the database directory for this channel
-    rm -rf "$HOME/.local/share/gram/db/0-$db_suffix"
+    rm -rf "$HOME/.local/share/gram/db/0-$suffix"
 
     # Remove socket file
-    rm -f "$HOME/.local/share/gram/gram-$db_suffix.sock"
+    rm -f "$HOME/.local/share/gram/gram-$suffix.sock"
 
     # Remove the entire Gram directory if no installations remain
     if check_remaining_installations; then
@@ -93,18 +75,18 @@ linux() {
         prompt_remove_preferences
     fi
 
-    rm -rf $HOME/.gram_server
+    rm -rf "$HOME"/.gram_server
 }
 
 macos() {
     app="Gram.app"
     db_suffix="stable"
-    app_id="se.ziran.Gram"
+    app_id="app.liten.Gram"
     case "$channel" in
-      dev)
+    dev)
         app="Gram Dev.app"
         db_suffix="dev"
-        app_id="se.ziran.Gram-Dev"
+        app_id="app.liten.Gram-Dev"
         ;;
     esac
 
@@ -134,7 +116,7 @@ macos() {
         prompt_remove_preferences
     fi
 
-    rm -rf $HOME/.gram_server
+    rm -rf "$HOME"/.gram_server
 }
 
 main "$@"

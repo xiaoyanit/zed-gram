@@ -72,6 +72,7 @@ impl WorktreeStore {
         client.add_entity_request_handler(Self::handle_delete_project_entry);
         client.add_entity_request_handler(Self::handle_expand_project_entry);
         client.add_entity_request_handler(Self::handle_expand_all_for_project_entry);
+        client.add_entity_request_handler(Self::handle_rescan_directory);
     }
 
     pub fn local(retain_worktrees: bool, fs: Arc<dyn Fs>) -> Self {
@@ -476,12 +477,8 @@ impl WorktreeStore {
                     path_style,
                     ..
                 } => {
-                    if upstream_client.is_via_collab() {
-                        Task::ready(Err(Arc::new(anyhow!("cannot create worktrees via collab"))))
-                    } else {
-                        let abs_path = RemotePathBuf::new(abs_path.to_string(), *path_style);
-                        self.create_remote_worktree(upstream_client.clone(), abs_path, visible, cx)
-                    }
+                    let abs_path = RemotePathBuf::new(abs_path.to_string(), *path_style);
+                    self.create_remote_worktree(upstream_client.clone(), abs_path, visible, cx)
                 }
                 WorktreeStoreState::Local { fs } => {
                     self.create_local_worktree(fs.clone(), abs_path.clone(), visible, cx)
@@ -818,18 +815,8 @@ impl WorktreeStore {
             worktrees: self.worktree_metadata_protos(cx),
         };
 
-        // collab has bad concurrency guarantees, so we send requests in serial.
-        let update_project = if downstream_client.is_via_collab() {
-            Some(downstream_client.request(update))
-        } else {
-            downstream_client.send(update).log_err();
-            None
-        };
+        downstream_client.send(update).log_err();
         cx.spawn(async move |this, cx| {
-            if let Some(update_project) = update_project {
-                update_project.await?;
-            }
-
             this.update(cx, |this, cx| {
                 let worktrees = this.worktrees().collect::<Vec<_>>();
 
@@ -839,16 +826,7 @@ impl WorktreeStore {
                         worktree.observe_updates(project_id, cx, {
                             move |update| {
                                 let client = client.clone();
-                                async move {
-                                    if client.is_via_collab() {
-                                        client
-                                            .request(update)
-                                            .map(|result| result.log_err().is_some())
-                                            .await
-                                    } else {
-                                        client.send(update).log_err().is_some()
-                                    }
-                                }
+                                async move { client.send(update).log_err().is_some() }
                             }
                         });
                     });
@@ -1059,6 +1037,20 @@ impl WorktreeStore {
             .update(&mut cx, |this, cx| this.worktree_for_entry(entry_id, cx))?
             .context("invalid request")?;
         Worktree::handle_expand_all_for_entry(worktree, envelope.payload, cx).await
+    }
+
+    /// Handles a remote request to rescan a directory in a worktree.
+    /// Forwards the request to the appropriate worktree handler.
+    pub async fn handle_rescan_directory(
+        this: Entity<Self>,
+        envelope: TypedEnvelope<proto::RescanDirectory>,
+        mut cx: AsyncApp,
+    ) -> Result<proto::RescanDirectoryResponse> {
+        let worktree_id = WorktreeId::from_proto(envelope.payload.worktree_id);
+        let worktree = this
+            .update(&mut cx, |this, cx| this.worktree_for_id(worktree_id, cx))?
+            .context("invalid request")?;
+        Worktree::handle_rescan_directory(worktree, envelope.payload, cx).await
     }
 
     pub fn fs(&self) -> Option<Arc<dyn Fs>> {

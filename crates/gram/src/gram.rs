@@ -9,7 +9,7 @@ mod quick_action_bar;
 pub(crate) mod windows_only_instance;
 
 use anyhow::Context as _;
-use app_actions::{OpenBrowser, OpenGramUrl, OpenServerSettings, OpenSettingsFile, Quit};
+use app_actions::{About, OpenBrowser, OpenGramUrl, OpenServerSettings, OpenSettingsFile, Quit};
 pub use app_menus::*;
 use assets::Assets;
 use breadcrumbs::Breadcrumbs;
@@ -17,7 +17,6 @@ use collections::VecDeque;
 use debugger_ui::debugger_panel::DebugPanel;
 use editor::{Editor, MultiBuffer};
 use extension_host::ExtensionStore;
-use feature_flags::{FeatureFlagAppExt, PanicFeatureFlag};
 use fs::Fs;
 use futures::future::Either;
 use futures::{StreamExt, channel::mpsc, select_biased};
@@ -25,10 +24,10 @@ use git_ui::commit_view::CommitViewToolbar;
 use git_ui::git_panel::GitPanel;
 use git_ui::project_diff::ProjectDiffToolbar;
 use gpui::{
-    Action, App, AppContext as _, Context, DismissEvent, Element, Entity, Focusable, KeyBinding,
-    ParentElement, PathPromptOptions, PromptLevel, ReadGlobal, SharedString, Task, TitlebarOptions,
-    UpdateGlobal, WeakEntity, Window, WindowKind, WindowOptions, actions, image_cache, point, px,
-    retain_all,
+    Action, App, AppContext as _, ClipboardItem, Context, DismissEvent, Element, Entity,
+    FocusHandle, Focusable, KeyBinding, ParentElement, PathPromptOptions, PromptLevel, ReadGlobal,
+    SharedString, Size, Task, TitlebarOptions, UpdateGlobal, WeakEntity, Window, WindowBounds,
+    WindowKind, WindowOptions, actions, image_cache, point, px, retain_all,
 };
 use image_viewer::ImageInfo;
 use language::Capability;
@@ -62,9 +61,13 @@ use std::{
     sync::Arc,
     sync::atomic::{self, AtomicBool},
 };
+use system_specs::CopySystemSpecsIntoClipboard;
 use terminal_view::terminal_panel::{self, TerminalPanel};
-use theme::{ActiveTheme, GlobalTheme, SystemAppearance, ThemeRegistry, ThemeSettings};
-use ui::{PopoverMenuHandle, prelude::*};
+use theme::{ActiveTheme, Appearance, GlobalTheme, SystemAppearance, ThemeRegistry, ThemeSettings};
+use ui::{
+    ButtonLink, CopyButton, Navigable, NavigableEntry, PopoverMenuHandle, TintColor, Vector,
+    VectorName, prelude::*,
+};
 use util::markdown::MarkdownString;
 use util::rel_path::RelPath;
 use util::{ResultExt, asset_str};
@@ -82,8 +85,6 @@ use workspace::{Pane, notifications::DetachAndPromptErr};
 actions!(
     gram,
     [
-        /// Opens the element inspector for debugging UI.
-        DebugElements,
         /// Hides the application window.
         Hide,
         /// Hides all other application windows.
@@ -92,6 +93,8 @@ actions!(
         Minimize,
         /// Opens the default settings file.
         OpenDefaultSettings,
+        /// Opens the Gram repository on GitHub.
+        OpenGramRepo,
         /// Opens project-specific settings file.
         OpenProjectSettingsFile,
         /// Opens the project tasks configuration.
@@ -122,14 +125,36 @@ pub fn init(cx: &mut App) {
     cx.on_action(|_: &HideOthers, cx| cx.hide_other_apps());
     #[cfg(target_os = "macos")]
     cx.on_action(|_: &ShowAll, cx| cx.unhide_other_apps());
+    cx.on_action(|_: &OpenGramRepo, cx| cx.open_url("https://codeberg.org/GramEditor/gram"));
     cx.on_action(quit);
 
-    let flag = cx.wait_for_flag::<PanicFeatureFlag>();
+    cx.observe_new(|workspace: &mut Workspace, _, _| {
+        workspace.register_action(|_, _: &CopySystemSpecsIntoClipboard, window, cx| {
+            let specs = system_specs::SystemSpecs::new(window, cx);
+
+            cx.spawn_in(window, async move |_, cx| {
+                let specs = specs.await.to_string();
+
+                cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string(specs.clone())))
+                    .log_err();
+
+                cx.prompt(
+                    PromptLevel::Info,
+                    "Copied into clipboard",
+                    Some(&specs),
+                    &["OK"],
+                )
+                .await
+            })
+            .detach();
+        });
+    })
+    .detach();
+
     cx.spawn(async |cx| {
         if cx
             .update(|cx| ReleaseChannel::global(cx) == ReleaseChannel::Dev)
             .unwrap_or_default()
-            || flag.await
         {
             cx.update(|cx| {
                 cx.on_action(|_: &TestPanic, _| panic!("Ran the TestPanic action"))
@@ -230,10 +255,8 @@ pub fn init(cx: &mut App) {
             );
         });
     })
-    .on_action(|_: &app_actions::About, cx| {
-        with_active_or_new_workspace(cx, |workspace, window, cx| {
-            about(workspace, window, cx);
-        });
+    .on_action(|_: &About, cx| {
+        open_about(cx);
     });
 }
 
@@ -261,6 +284,17 @@ fn bind_on_window_closed(cx: &mut App) -> Option<gpui::Subscription> {
     }
 }
 
+fn get_window_decorations(cx: &mut App) -> Option<gpui::WindowDecorations> {
+    Some(match std::env::var("GRAM_WINDOW_DECORATIONS") {
+        Ok(val) if val == "server" => gpui::WindowDecorations::Server,
+        Ok(val) if val == "client" => gpui::WindowDecorations::Client,
+        _ => match WorkspaceSettings::get_global(cx).window_decorations {
+            settings::WindowDecorations::Server => gpui::WindowDecorations::Server,
+            settings::WindowDecorations::Client => gpui::WindowDecorations::Client,
+        },
+    })
+}
+
 pub fn build_window_options(display_uuid: Option<Uuid>, cx: &mut App) -> WindowOptions {
     let display = display_uuid.and_then(|uuid| {
         cx.displays()
@@ -268,14 +302,7 @@ pub fn build_window_options(display_uuid: Option<Uuid>, cx: &mut App) -> WindowO
             .find(|display| display.uuid().ok() == Some(uuid))
     });
     let app_id = ReleaseChannel::global(cx).app_id();
-    let window_decorations = match std::env::var("GRAM_WINDOW_DECORATIONS") {
-        Ok(val) if val == "server" => gpui::WindowDecorations::Server,
-        Ok(val) if val == "client" => gpui::WindowDecorations::Client,
-        _ => match WorkspaceSettings::get_global(cx).window_decorations {
-            settings::WindowDecorations::Server => gpui::WindowDecorations::Server,
-            settings::WindowDecorations::Client => gpui::WindowDecorations::Client,
-        },
-    };
+    let window_decorations = get_window_decorations(cx);
 
     let use_system_window_tabs = WorkspaceSettings::get_global(cx).use_system_window_tabs;
 
@@ -293,7 +320,7 @@ pub fn build_window_options(display_uuid: Option<Uuid>, cx: &mut App) -> WindowO
         display_id: display.map(|display| display.id()),
         window_background: cx.theme().window_background_appearance(),
         app_id: Some(app_id.to_owned()),
-        window_decorations: Some(window_decorations),
+        window_decorations,
         window_min_size: Some(gpui::Size {
             width: px(360.0),
             height: px(240.0),
@@ -348,7 +375,7 @@ pub fn initialize_workspace(app_state: Arc<AppState>, cx: &mut App) {
             show_software_emulation_warning_if_needed(specs.clone(), window, cx);
             if let Some((crash_server, message)) = crashes::CRASH_HANDLER
                 .get()
-                .zip(bincode::serialize(&specs).ok())
+                .zip(bitcode::serialize(&specs).ok())
                 && let Err(err) = crash_server.send_message(3, message)
             {
                 log::warn!(
@@ -364,6 +391,7 @@ pub fn initialize_workspace(app_state: Arc<AppState>, cx: &mut App) {
         let search_button = cx.new(|_| search::search_status_button::SearchButton::new());
         let diagnostic_summary =
             cx.new(|cx| diagnostics::items::DiagnosticIndicator::new(workspace, cx));
+        let active_file_name = cx.new(|_| workspace::active_file_name::ActiveFileName::new());
         let activity_indicator = activity_indicator::ActivityIndicator::new(
             workspace,
             workspace.project().read(cx).languages().clone(),
@@ -396,6 +424,7 @@ pub fn initialize_workspace(app_state: Arc<AppState>, cx: &mut App) {
             status_bar.add_left_item(search_button, window, cx);
             status_bar.add_left_item(lsp_button, window, cx);
             status_bar.add_left_item(diagnostic_summary, window, cx);
+            status_bar.add_left_item(active_file_name, window, cx);
             status_bar.add_left_item(activity_indicator, window, cx);
             status_bar.add_right_item(active_buffer_encoding, window, cx);
             status_bar.add_right_item(active_buffer_language, window, cx);
@@ -866,38 +895,56 @@ fn register_actions(
         })
         .register_action({
             let app_state = Arc::downgrade(&app_state);
-            move |_, _: &CloseProject, window, cx| {
+            move |_workspace, _: &CloseProject, window, cx| {
                 let Some(window_handle) = window.window_handle().downcast::<Workspace>() else {
                     return;
                 };
                 if let Some(app_state) = app_state.upgrade() {
-                    open_new(
-                        workspace::OpenOptions {
-                            replace_window: Some(window_handle),
-                            ..Default::default()
-                        },
-                        app_state,
-                        cx,
-                        |workspace, window, cx| {
-                            cx.activate(true);
-                            // Create buffer synchronously to avoid flicker
-                            let project = workspace.project().clone();
-                            let buffer = project.update(cx, |project, cx| {
-                                project.create_local_buffer("", None, true, cx)
-                            });
-                            let editor = cx.new(|cx| {
-                                Editor::for_buffer(buffer, Some(project), window, cx)
-                            });
-                            workspace.add_item_to_active_pane(
-                                Box::new(editor),
-                                None,
-                                true,
+                    cx.spawn_in(window, async move |this, cx| {
+                        let should_continue = this.update_in(cx, |workspace, window, cx| {
+                            workspace.prepare_to_close(
+                                CloseIntent::ReplaceWindow,
                                 window,
                                 cx,
-                            );
-                        },
-                    )
-                    .detach();
+                            )
+
+                        })?
+                        .await?;
+                        if should_continue {
+                            let task = cx.update(|_window, cx| {
+                                open_new(
+                                    workspace::OpenOptions {
+                                        replace_window: Some(window_handle),
+                                        ..Default::default()
+                                    },
+                                    app_state,
+                                    cx,
+                                    |workspace, window, cx| {
+                                        cx.activate(true);
+                                        // Create buffer synchronously to avoid flicker
+                                        let project = workspace.project().clone();
+                                        let buffer = project.update(cx, |project, cx| {
+                                            project.create_local_buffer("", None, true, cx)
+                                        });
+                                        let editor = cx.new(|cx| {
+                                            Editor::for_buffer(buffer, Some(project), window, cx)
+                                        });
+                                        workspace.add_item_to_active_pane(
+                                            Box::new(editor),
+                                            None,
+                                            true,
+                                            window,
+                                            cx,
+                                        );
+                                    },
+                                )
+                            })?;
+                            task.await
+                        } else {
+                            Ok(())
+                        }
+                    })
+                        .detach_and_log_err(cx);
                 }
             }
         })
@@ -999,34 +1046,204 @@ fn initialize_pane(
     });
 }
 
-fn about(_: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
-    let release_channel = ReleaseChannel::global(cx).display_name();
-    let version = env!("CARGO_PKG_VERSION");
-    let debug = if cfg!(debug_assertions) {
-        "(debug)"
-    } else {
-        ""
-    };
-    let message = format!("{release_channel} {version} {debug}");
-    let detail = AppCommitSha::try_global(cx).map(|sha| sha.full());
+fn open_about(cx: &mut App) {
+    struct AboutWindow {
+        focus_handle: FocusHandle,
+        ok: NavigableEntry,
+        headline: SharedString,
+        commit: Option<SharedString>,
+    }
 
-    let prompt = window.prompt(
-        PromptLevel::Info,
-        &message,
-        detail.as_deref(),
-        &["Copy", "OK"],
-        cx,
-    );
-    cx.spawn(async move |_, cx| {
-        if let Ok(0) = prompt.await {
-            let content = format!("{}\n{}", message, detail.as_deref().unwrap_or(""));
-            cx.update(|cx| {
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string(content));
-            })
-            .ok();
+    impl AboutWindow {
+        fn new(cx: &mut Context<Self>) -> Self {
+            let version = env!("CARGO_PKG_VERSION");
+            let debug = if cfg!(debug_assertions) {
+                "(debug)"
+            } else {
+                ""
+            };
+            let headline: SharedString = format!("Gram v{version} {debug}").into();
+            let commit = AppCommitSha::try_global(cx)
+                .map(|sha| sha.full())
+                .filter(|commit| !commit.is_empty())
+                .map(SharedString::from);
+
+            Self {
+                focus_handle: cx.focus_handle(),
+                ok: NavigableEntry::focusable(cx),
+                headline,
+                commit,
+            }
         }
-    })
-    .detach();
+    }
+
+    impl Render for AboutWindow {
+        fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let ok_is_focused = self.ok.focus_handle.contains_focused(window, cx);
+            let theme_selection = ThemeSettings::get_global(cx).theme.clone();
+            let system_appearance = theme::SystemAppearance::global(cx);
+            let theme_mode = theme_selection
+                .mode()
+                .unwrap_or_else(|| match *system_appearance {
+                    Appearance::Light => theme::ThemeAppearanceMode::Light,
+                    Appearance::Dark => theme::ThemeAppearanceMode::Dark,
+                });
+            let image = match theme_mode {
+                theme::ThemeAppearanceMode::Light => VectorName::LogoLight,
+                theme::ThemeAppearanceMode::Dark => VectorName::LogoDark,
+                theme::ThemeAppearanceMode::System => match *system_appearance {
+                    Appearance::Light => VectorName::LogoLight,
+                    Appearance::Dark => VectorName::LogoDark,
+                },
+            };
+
+            Navigable::new(
+                v_flex()
+                    .id("about-window")
+                    .track_focus(&self.focus_handle)
+                    .on_action(cx.listener(|_, _: &menu::Cancel, window, _cx| {
+                        window.remove_window();
+                    }))
+                    .min_w_0()
+                    .size_full()
+                    .bg(cx.theme().colors().editor_background)
+                    .text_color(cx.theme().colors().text)
+                    .p_4()
+                    .when(cfg!(target_os = "macos"), |this| this.pt_10())
+                    .gap_4()
+                    .text_center()
+                    .justify_between()
+                    .child(
+                        v_flex()
+                            .w_full()
+                            .gap_2()
+                            .items_center()
+                            .child(Vector::square(image, rems_from_px(64.)))
+                            .child(Headline::new(self.headline.clone()).size(HeadlineSize::Small))
+                            .child(
+                                Label::new("What cannot be mended\nmust be transcended.")
+                                    .italic()
+                                    .size(LabelSize::XSmall),
+                            )
+                            .child(
+                                ButtonLink::new("gram-editor.com", "https://gram-editor.com/")
+                                    .label_size(LabelSize::XSmall),
+                            )
+                            .when_some(self.commit.clone(), |this, commit| {
+                                this.child(
+                                    h_flex()
+                                        .gap_2()
+                                        .child(
+                                            Label::new("Commit")
+                                                .color(Color::Muted)
+                                                .size(LabelSize::XSmall),
+                                        )
+                                        .child(
+                                            Label::new(commit.clone())
+                                                .inline_code(cx)
+                                                .size(LabelSize::XSmall),
+                                        )
+                                        .child(
+                                            CopyButton::new("about-commit-version", commit)
+                                                .custom_on_click({
+                                                    let commit = self.commit.clone();
+                                                    let headline = self.headline.clone();
+                                                    move |_window, cx| {
+                                                        let content = match commit.as_ref() {
+                                                            Some(commit) => {
+                                                                format!(
+                                                                    "{}, Commit: {}",
+                                                                    headline, commit
+                                                                )
+                                                            }
+                                                            None => headline.clone().into(),
+                                                        };
+                                                        cx.write_to_clipboard(
+                                                            ClipboardItem::new_string(content),
+                                                        );
+                                                    }
+                                                }),
+                                        ),
+                                )
+                            }),
+                    )
+                    .child(
+                        h_flex().w_full().gap_1().child(
+                            div()
+                                .flex_1()
+                                .track_focus(&self.ok.focus_handle)
+                                .on_action(cx.listener(|_, _: &menu::Confirm, window, _cx| {
+                                    window.remove_window();
+                                }))
+                                .child(
+                                    Button::new("ok", "Ok")
+                                        .full_width()
+                                        .style(ButtonStyle::OutlinedGhost)
+                                        .toggle_state(ok_is_focused)
+                                        .selected_style(ButtonStyle::Tinted(TintColor::Accent))
+                                        .on_click(cx.listener(|_, _, window, _cx| {
+                                            window.remove_window();
+                                        })),
+                                ),
+                        ),
+                    )
+                    .into_any_element(),
+            )
+            .entry(self.ok.clone())
+        }
+    }
+
+    impl Focusable for AboutWindow {
+        fn focus_handle(&self, _cx: &App) -> FocusHandle {
+            self.ok.focus_handle.clone()
+        }
+    }
+
+    if let Some(existing) = cx
+        .windows()
+        .into_iter()
+        .find_map(|w| w.downcast::<AboutWindow>())
+    {
+        existing
+            .update(cx, |about_window, window, cx| {
+                window.activate_window();
+                about_window.ok.focus_handle.focus(window, cx);
+            })
+            .log_err();
+        return;
+    }
+
+    let window_size = Size {
+        width: px(480.),
+        height: px(340.),
+    };
+    let window_decorations = get_window_decorations(cx);
+
+    cx.open_window(
+        WindowOptions {
+            titlebar: Some(TitlebarOptions {
+                title: Some("About".into()),
+                appears_transparent: true,
+                traffic_light_position: Some(point(px(12.), px(12.))),
+            }),
+            window_bounds: Some(WindowBounds::centered(window_size, cx)),
+            is_resizable: false,
+            is_minimizable: false,
+            window_background: cx.theme().window_background_appearance(),
+            kind: WindowKind::Normal,
+            app_id: Some(ReleaseChannel::global(cx).app_id().to_owned()),
+            window_decorations,
+            ..Default::default()
+        },
+        |window, cx| {
+            let about_window = cx.new(AboutWindow::new);
+            let focus_handle = about_window.read(cx).ok.focus_handle.clone();
+            window.activate_window();
+            focus_handle.focus(window, cx);
+            about_window
+        },
+    )
+    .log_err();
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -1560,16 +1777,19 @@ fn reload_keymaps(cx: &mut App, mut user_key_bindings: Vec<KeyBinding>) {
 
 pub fn load_default_keymap(cx: &mut App) {
     let base_keymap = *BaseKeymap::get_global(cx);
-    if base_keymap == BaseKeymap::None {
-        return;
-    }
+    if base_keymap != BaseKeymap::None {
+        if base_keymap != BaseKeymap::Minimal {
+            cx.bind_keys(
+                KeymapFile::load_asset(DEFAULT_KEYMAP_PATH, Some(KeybindSource::Default), cx)
+                    .unwrap(),
+            );
+        }
 
-    cx.bind_keys(
-        KeymapFile::load_asset(DEFAULT_KEYMAP_PATH, Some(KeybindSource::Default), cx).unwrap(),
-    );
-
-    if let Some(asset_path) = base_keymap.asset_path() {
-        cx.bind_keys(KeymapFile::load_asset(asset_path, Some(KeybindSource::Base), cx).unwrap());
+        if let Some(asset_path) = base_keymap.asset_path() {
+            cx.bind_keys(
+                KeymapFile::load_asset(asset_path, Some(KeybindSource::Base), cx).unwrap(),
+            );
+        }
     }
 
     if VimModeSetting::get_global(cx).0 || vim_mode_setting::HelixModeSetting::get_global(cx).0 {
@@ -2439,9 +2659,9 @@ mod tests {
                 editor.update(cx, |editor, cx| editor.insert("EDIT", window, cx));
             })
             .unwrap();
+        cx.run_until_parked();
 
         assert!(window_is_edited(window, cx));
-        cx.run_until_parked();
 
         // Advance the clock to make sure the workspace is serialized
         cx.executor().advance_clock(Duration::from_secs(1));
@@ -4401,7 +4621,6 @@ mod tests {
                 "branches",
                 "buffer_search",
                 "cli",
-                "client",
                 "command_palette",
                 "console",
                 "debug_panel",
@@ -4574,9 +4793,8 @@ mod tests {
 
             gpui_tokio::init(cx);
             theme::init(theme::LoadThemes::JustBase, cx);
-            notifications::init(app_state.client.clone(), app_state.user_store.clone(), cx);
             workspace::init(app_state.clone(), cx);
-            release_channel::init(SemanticVersion::default(), cx);
+            release_channel::init(SemanticVersion::new(0, 1, 0), cx);
             command_palette::init(cx);
             editor::init(cx);
             git_ui::init(cx);

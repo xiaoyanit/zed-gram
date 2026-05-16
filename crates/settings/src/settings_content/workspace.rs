@@ -15,6 +15,10 @@ use crate::{
 pub struct WorkspaceSettingsContent {
     /// Active pane styling settings.
     pub active_pane_modifiers: Option<ActivePaneModifiers>,
+    /// The text rendering mode to use.
+    ///
+    /// Default: platform_default
+    pub text_rendering_mode: Option<TextRenderingMode>,
     /// Layout mode for the bottom dock
     ///
     /// Default: contained
@@ -108,6 +112,14 @@ pub struct WorkspaceSettingsContent {
     /// What draws window decorations/titlebar, the client application (Gram) or display server
     /// Default: client
     pub window_decorations: Option<WindowDecorations>,
+    /// Which option keys should the editor treat as 'alt'?
+    /// If set to Both, the right option key is also treated
+    /// as an alt key. If set to OnlyLeft (the default), the
+    /// right option key is treated as AltGr for extended
+    /// text input. (Mac only)
+    ///
+    /// Default: OnlyLeft
+    pub option_as_alt: Option<OptionAsAlt>,
 }
 
 #[with_fallible_options]
@@ -138,6 +150,10 @@ pub struct ItemSettingsContent {
     ///
     /// Default: false
     pub show_close_button: Option<ShowCloseButton>,
+    /// Whether to show the unsaved changes indicator.
+    ///
+    /// Default: true
+    pub show_unsaved_indicator: Option<bool>,
 }
 
 #[with_fallible_options]
@@ -331,6 +347,28 @@ pub enum WindowDecorations {
 #[derive(
     Copy,
     Clone,
+    Default,
+    Debug,
+    Serialize,
+    Deserialize,
+    PartialEq,
+    JsonSchema,
+    MergeFrom,
+    strum::VariantArray,
+    strum::VariantNames,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum OptionAsAlt {
+    /// The right option key is treated as AltGr for text input
+    #[default]
+    OnlyLeft,
+    /// Both option keys are treated as Alt keys
+    Both,
+}
+
+#[derive(
+    Copy,
+    Clone,
     PartialEq,
     Default,
     Serialize,
@@ -413,8 +451,11 @@ pub struct StatusBarSettingsContent {
     /// Whether to show the status bar.
     ///
     /// Default: true
-    #[serde(rename = "experimental.show")]
     pub show: Option<bool>,
+    /// Whether  to show the active file name in the status bar.
+    ///
+    /// Default: true
+    pub active_file: Option<bool>,
     /// Whether to display the active language button in the status bar.
     ///
     /// Default: true
@@ -431,6 +472,10 @@ pub struct StatusBarSettingsContent {
     ///
     /// Default: non_utf8
     pub active_encoding_button: Option<EncodingDisplayOptions>,
+    /// Where to show the status bar in the workspace.
+    ///
+    /// Default: bottom
+    pub position: Option<StatusBarPosition>,
 }
 
 #[derive(
@@ -465,6 +510,27 @@ impl EncodingDisplayOptions {
             }
         }
     }
+}
+
+#[derive(
+    Copy,
+    Clone,
+    Debug,
+    Default,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    MergeFrom,
+    PartialEq,
+    Eq,
+    strum::VariantNames,
+    strum::VariantArray,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum StatusBarPosition {
+    #[default]
+    Bottom,
+    Top,
 }
 
 #[derive(
@@ -577,6 +643,31 @@ pub enum OnLastWindowClosed {
     PlatformDefault,
     /// Quit the application the last window is closed
     QuitApp,
+}
+
+#[derive(
+    Copy,
+    Clone,
+    Default,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    MergeFrom,
+    PartialEq,
+    Eq,
+    Debug,
+    strum::VariantArray,
+    strum::VariantNames,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum TextRenderingMode {
+    /// Use platform default behavior.
+    #[default]
+    PlatformDefault,
+    /// Use subpixel (ClearType-style) text rendering.
+    Subpixel,
+    /// Use grayscale text rendering.
+    Grayscale,
 }
 
 impl OnLastWindowClosed {
@@ -714,6 +805,8 @@ pub enum ProjectPanelEntrySpacing {
     Comfortable,
     /// The standard spacing of entries.
     Standard,
+    /// Extra tight spacing of entries.
+    Tight,
 }
 
 #[derive(

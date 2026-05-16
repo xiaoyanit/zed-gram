@@ -93,9 +93,9 @@ impl AppVersion {
     /// Returns the global version number.
     pub fn global(cx: &App) -> SemanticVersion {
         if cx.has_global::<GlobalAppVersion>() {
-            cx.global::<GlobalAppVersion>().0
+            cx.global::<GlobalAppVersion>().0.clone()
         } else {
-            SemanticVersion::default()
+            SemanticVersion::new(0, 1, 0)
         }
     }
 }
@@ -167,8 +167,8 @@ impl ReleaseChannel {
     /// This also has to match the bundle identifier for Gram on macOS.
     pub fn app_id(&self) -> &'static str {
         match self {
-            ReleaseChannel::Dev => "se.ziran.Gram-Dev",
-            ReleaseChannel::Stable => "se.ziran.Gram",
+            ReleaseChannel::Dev => "app.liten.Gram-Dev",
+            ReleaseChannel::Stable => "app.liten.Gram",
         }
     }
 

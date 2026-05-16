@@ -1,7 +1,16 @@
-use anyhow::{Result, anyhow};
+use crate::helpers::{find_cached_server_binary, with_exe};
+#[cfg(not(target_os = "linux"))]
+use crate::helpers::{verify_metadata, write_metadata};
+use anyhow::Result;
+#[cfg(not(target_os = "linux"))]
+use anyhow::anyhow;
 use async_trait::async_trait;
 use gpui::AsyncApp;
+#[cfg(target_os = "linux")]
+use http_client::github::GitHubLspBinaryVersion;
+#[cfg(not(target_os = "linux"))]
 use http_client::github::{AssetKind, GitHubLspBinaryVersion, latest_github_release};
+#[cfg(not(target_os = "linux"))]
 use http_client::github_download::download_server_binary;
 use language::{LanguageServerName, LspAdapter, LspAdapterDelegate, LspInstaller, Toolchain};
 use lsp::LanguageServerBinary;
@@ -12,23 +21,16 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
+#[cfg(not(target_os = "linux"))]
 use util::fs::{make_file_executable, remove_matching};
 use util::{ResultExt, maybe};
-
-use crate::helpers::{find_cached_server_binary, verify_metadata, with_exe, write_metadata};
 
 pub struct SuperhtmlLspAdapter;
 
 #[cfg(target_os = "macos")]
 impl SuperhtmlLspAdapter {
-    const GITHUB_ASSET_KIND: AssetKind = AssetKind::TarGz;
+    const GITHUB_ASSET_KIND: AssetKind = AssetKind::Zip;
     const OS_NAME: &str = "macos";
-}
-
-#[cfg(target_os = "linux")]
-impl SuperhtmlLspAdapter {
-    const GITHUB_ASSET_KIND: AssetKind = AssetKind::TarGz;
-    const OS_NAME: &str = "linux-musl";
 }
 
 #[cfg(target_os = "windows")]
@@ -56,15 +58,30 @@ impl LspInstaller for SuperhtmlLspAdapter {
         })
     }
 
+    #[cfg(target_os = "linux")]
+    async fn fetch_latest_server_version(
+        &self,
+        _delegate: &dyn LspAdapterDelegate,
+        _pre_release: bool,
+        _cx: &mut AsyncApp,
+    ) -> Result<GitHubLspBinaryVersion> {
+        anyhow::bail!("The superhtml language server has to be installed separately");
+    }
+
+    #[cfg(not(target_os = "linux"))]
     async fn fetch_latest_server_version(
         &self,
         delegate: &dyn LspAdapterDelegate,
         _pre_release: bool,
         _cx: &mut AsyncApp,
     ) -> Result<GitHubLspBinaryVersion> {
-        let release =
-            latest_github_release("kristoff-it/superhtml", false, true, delegate.http_client())
-                .await?;
+        let release = latest_github_release(
+            "kristoff-it/superhtml",
+            false,
+            false,
+            delegate.http_client(),
+        )
+        .await?;
 
         let arch = match std::env::consts::ARCH {
             "aarch64" => "aarch64",
@@ -96,6 +113,17 @@ impl LspInstaller for SuperhtmlLspAdapter {
         })
     }
 
+    #[cfg(target_os = "linux")]
+    async fn fetch_server_binary(
+        &self,
+        _version: GitHubLspBinaryVersion,
+        _container_dir: PathBuf,
+        _delegate: &dyn LspAdapterDelegate,
+    ) -> Result<LanguageServerBinary> {
+        anyhow::bail!("The superhtml language server has to be installed separately");
+    }
+
+    #[cfg(not(target_os = "linux"))]
     async fn fetch_server_binary(
         &self,
         version: GitHubLspBinaryVersion,
@@ -110,11 +138,7 @@ impl LspInstaller for SuperhtmlLspAdapter {
 
         let destination_path = container_dir.join(format!("superhtml-{version_name}"));
 
-        let platform_subdir = format!("{}-{}", std::env::consts::ARCH, Self::OS_NAME);
-
-        let server_path = destination_path
-            .join(&platform_subdir)
-            .join(with_exe("superhtml"));
+        let server_path = destination_path.join(with_exe("superhtml"));
 
         let binary = LanguageServerBinary {
             path: server_path.clone(),
@@ -148,8 +172,7 @@ impl LspInstaller for SuperhtmlLspAdapter {
         _: &dyn LspAdapterDelegate,
     ) -> Option<LanguageServerBinary> {
         match find_cached_server_binary(&container_dir, Some("superhtml-"), async |path| {
-            let platform_subdir = format!("{}-{}", std::env::consts::ARCH, Self::OS_NAME);
-            Some(path.join(&platform_subdir).join(with_exe("superhtml")))
+            Some(path.join(with_exe("superhtml")))
         })
         .await
         {

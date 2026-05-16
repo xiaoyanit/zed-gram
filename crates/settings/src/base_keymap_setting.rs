@@ -12,13 +12,14 @@ use settings::{RegisterSetting, Settings};
     Copy, Clone, Debug, Serialize, Deserialize, JsonSchema, PartialEq, Eq, Default, RegisterSetting,
 )]
 pub enum BaseKeymap {
-    #[default]
     VSCode,
     JetBrains,
     SublimeText,
     Atom,
     TextMate,
+    #[default]
     Emacs,
+    Minimal,
     None,
 }
 
@@ -31,6 +32,7 @@ impl From<BaseKeymapContent> for BaseKeymap {
             BaseKeymapContent::Atom => Self::Atom,
             BaseKeymapContent::TextMate => Self::TextMate,
             BaseKeymapContent::Emacs => Self::Emacs,
+            BaseKeymapContent::Minimal => Self::Minimal,
             BaseKeymapContent::None => Self::None,
         }
     }
@@ -44,6 +46,7 @@ impl Into<BaseKeymapContent> for BaseKeymap {
             BaseKeymap::Atom => BaseKeymapContent::Atom,
             BaseKeymap::TextMate => BaseKeymapContent::TextMate,
             BaseKeymap::Emacs => BaseKeymapContent::Emacs,
+            BaseKeymap::Minimal => BaseKeymapContent::Minimal,
             BaseKeymap::None => BaseKeymapContent::None,
         }
     }
@@ -58,6 +61,7 @@ impl Display for BaseKeymap {
             BaseKeymap::Atom => write!(f, "Atom"),
             BaseKeymap::TextMate => write!(f, "TextMate"),
             BaseKeymap::Emacs => write!(f, "Emacs"),
+            BaseKeymap::Minimal => write!(f, "Minimal"),
             BaseKeymap::None => write!(f, "None"),
         }
     }
@@ -65,45 +69,49 @@ impl Display for BaseKeymap {
 
 impl BaseKeymap {
     #[cfg(target_os = "macos")]
-    pub const OPTIONS: [(&'static str, Self); 6] = [
-        ("VS Code (Default)", Self::VSCode),
+    pub const OPTIONS: [(&'static str, Self); 7] = [
+        ("VS Code", Self::VSCode),
         ("Atom", Self::Atom),
         ("JetBrains", Self::JetBrains),
         ("Sublime Text", Self::SublimeText),
         ("Emacs", Self::Emacs),
         ("TextMate", Self::TextMate),
+        ("Minimal", Self::Minimal),
     ];
 
     #[cfg(not(target_os = "macos"))]
-    pub const OPTIONS: [(&'static str, Self); 5] = [
-        ("VS Code (Default)", Self::VSCode),
+    pub const OPTIONS: [(&'static str, Self); 6] = [
+        ("VS Code", Self::VSCode),
         ("Atom", Self::Atom),
         ("JetBrains", Self::JetBrains),
         ("Sublime Text", Self::SublimeText),
         ("Emacs", Self::Emacs),
+        ("Minimal", Self::Minimal),
     ];
 
     pub fn asset_path(&self) -> Option<&'static str> {
         #[cfg(target_os = "macos")]
         match self {
-            BaseKeymap::JetBrains => Some("keymaps/macos/jetbrains.jsonc"),
-            BaseKeymap::SublimeText => Some("keymaps/macos/sublime_text.jsonc"),
             BaseKeymap::Atom => Some("keymaps/macos/atom.jsonc"),
-            BaseKeymap::TextMate => Some("keymaps/macos/textmate.jsonc"),
             BaseKeymap::Emacs => Some("keymaps/macos/emacs.jsonc"),
-            BaseKeymap::VSCode => None,
+            BaseKeymap::JetBrains => Some("keymaps/macos/jetbrains.jsonc"),
+            BaseKeymap::Minimal => Some("keymaps/macos/minimal.jsonc"),
             BaseKeymap::None => None,
+            BaseKeymap::SublimeText => Some("keymaps/macos/sublime_text.jsonc"),
+            BaseKeymap::TextMate => Some("keymaps/macos/textmate.jsonc"),
+            BaseKeymap::VSCode => None,
         }
 
         #[cfg(not(target_os = "macos"))]
         match self {
-            BaseKeymap::JetBrains => Some("keymaps/linux/jetbrains.jsonc"),
-            BaseKeymap::SublimeText => Some("keymaps/linux/sublime_text.jsonc"),
             BaseKeymap::Atom => Some("keymaps/linux/atom.jsonc"),
             BaseKeymap::Emacs => Some("keymaps/linux/emacs.jsonc"),
+            BaseKeymap::JetBrains => Some("keymaps/linux/jetbrains.jsonc"),
+            BaseKeymap::Minimal => Some("keymaps/linux/minimal.jsonc"),
+            BaseKeymap::None => None,
+            BaseKeymap::SublimeText => Some("keymaps/linux/sublime_text.jsonc"),
             BaseKeymap::TextMate => None,
             BaseKeymap::VSCode => None,
-            BaseKeymap::None => None,
         }
     }
 

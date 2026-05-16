@@ -503,7 +503,9 @@ pub fn init(cx: &mut App) {
                         workspace
                             .update(cx, |workspace, cx| {
                                 let project = workspace.project().clone();
-                                let git_graph = cx.new(|cx| GitGraph::new(project, window, cx));
+                                let workspace_handle = workspace.weak_handle();
+                                let git_graph = cx
+                                    .new(|cx| GitGraph::new(project, workspace_handle, window, cx));
                                 workspace.add_item_to_active_pane(
                                     Box::new(git_graph),
                                     None,
@@ -566,6 +568,7 @@ fn draw_commit_circle(center_x: Pixels, center_y: Pixels, color: Hsla, window: &
 }
 
 pub struct GitGraph {
+    workspace: WeakEntity<Workspace>,
     focus_handle: FocusHandle,
     graph_data: GraphData,
     project: Entity<Project>,
@@ -593,7 +596,12 @@ impl GitGraph {
         (LANE_WIDTH * self.graph_data.max_lanes.min(8) as f32) + LEFT_PADDING * 2.0
     }
 
-    pub fn new(project: Entity<Project>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        project: Entity<Project>,
+        workspace: WeakEntity<Workspace>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let focus_handle = cx.focus_handle();
         cx.on_focus(&focus_handle, window, |_, _, cx| cx.notify())
             .detach();
@@ -648,6 +656,7 @@ impl GitGraph {
         .detach();
 
         GitGraph {
+            workspace,
             focus_handle,
             project,
             graph_data: graph,
@@ -953,23 +962,6 @@ impl GitGraph {
 
         let remote = repository.update(cx, |repo, cx| self.get_remote(repo, window, cx));
 
-        let avatar = {
-            v_flex()
-                .w(px(64.))
-                .h(px(64.))
-                .border_1()
-                .border_color(cx.theme().colors().border)
-                .rounded_full()
-                .justify_center()
-                .items_center()
-                .child(
-                    Icon::new(IconName::Person)
-                        .color(Color::Muted)
-                        .size(IconSize::XLarge)
-                        .into_any_element(),
-                )
-        };
-
         let changed_files_count = self
             .selected_commit_diff
             .as_ref()
@@ -987,25 +979,30 @@ impl GitGraph {
                     .p_3()
                     .gap_3()
                     .child(
-                        h_flex().justify_between().child(avatar).child(
-                            IconButton::new("close-detail", IconName::Close)
-                                .icon_size(IconSize::Small)
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.selected_entry_idx = None;
-                                    this.selected_commit_diff = None;
-                                    this._commit_diff_task = None;
-                                    cx.notify();
-                                })),
-                        ),
-                    )
-                    .child(
-                        v_flex()
-                            .gap_0p5()
-                            .child(Label::new(author_name.clone()).weight(FontWeight::SEMIBOLD))
+                        h_flex()
+                            .justify_between()
                             .child(
-                                Label::new(date_string)
-                                    .color(Color::Muted)
-                                    .size(LabelSize::Small),
+                                v_flex()
+                                    .gap_0p5()
+                                    .child(
+                                        Label::new(author_name.clone())
+                                            .weight(FontWeight::SEMIBOLD),
+                                    )
+                                    .child(
+                                        Label::new(date_string)
+                                            .color(Color::Muted)
+                                            .size(LabelSize::Small),
+                                    ),
+                            )
+                            .child(
+                                IconButton::new("close-detail", IconName::Close)
+                                    .icon_size(IconSize::Small)
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.selected_entry_idx = None;
+                                        this.selected_commit_diff = None;
+                                        this._commit_diff_task = None;
+                                        cx.notify();
+                                    })),
                             ),
                     )
                     .children((!ref_names.is_empty()).then(|| {
@@ -1066,10 +1063,7 @@ impl GitGraph {
                             )
                             .when_some(remote, |this, remote| {
                                 let provider_name = remote.host.name();
-                                let icon = match provider_name.as_str() {
-                                    "GitHub" => IconName::Forge,
-                                    _ => IconName::Link,
-                                };
+                                let icon = IconName::Forge;
                                 let parsed_remote = ParsedGitRemote {
                                     owner: remote.owner.as_ref().into(),
                                     repo: remote.repo.as_ref().into(),
@@ -1146,19 +1140,70 @@ impl GitGraph {
                                         .parent()
                                         .map(|p| p.as_unix_str().to_string())
                                         .unwrap_or_default();
+                                    let tooltip: String = file.path.to_proto();
 
+                                    let (icon_name, icon_color) = if file.is_binary {
+                                        (IconName::Binary, Color::Disabled)
+                                    } else if file.old_text.is_none() {
+                                        (IconName::SquarePlus, Color::VersionControlAdded)
+                                    } else if file.new_text.is_none() {
+                                        (IconName::SquareMinus, Color::VersionControlDeleted)
+                                    } else {
+                                        (IconName::SquareDot, Color::VersionControlModified)
+                                    };
+
+                                    let file = file.clone();
                                     h_flex()
                                         .gap_1()
                                         .overflow_hidden()
                                         .child(
-                                            Icon::new(IconName::File)
-                                                .size(IconSize::Small)
-                                                .color(Color::Accent),
-                                        )
-                                        .child(
-                                            Label::new(file_name)
-                                                .size(LabelSize::Small)
-                                                .single_line(),
+                                            Button::new(file_name.clone(), &file_name)
+                                                .icon(Some(icon_name))
+                                                .icon_position(Some(IconPosition::Start))
+                                                .icon_color(Some(icon_color))
+                                                .style(ButtonStyle::Subtle)
+                                                .label_size(LabelSize::Small)
+                                                .tooltip(Tooltip::text(tooltip))
+                                                .on_click(cx.listener(
+                                                    move |this, _, window, cx| {
+                                                        if file.is_binary || file.new_text.is_none()
+                                                        {
+                                                            return;
+                                                        }
+                                                        let Some(workspace) =
+                                                            this.workspace.upgrade()
+                                                        else {
+                                                            return;
+                                                        };
+
+                                                        let Some(repository) = this
+                                                            .project
+                                                            .read(cx)
+                                                            .active_repository(cx)
+                                                        else {
+                                                            return;
+                                                        };
+                                                        let Some(project_path) = repository
+                                                            .read(cx)
+                                                            .repo_path_to_project_path(
+                                                                &file.path, cx,
+                                                            )
+                                                        else {
+                                                            return;
+                                                        };
+                                                        workspace.update(cx, |workspace, cx| {
+                                                            workspace
+                                                                .open_path(
+                                                                    project_path,
+                                                                    None,
+                                                                    true,
+                                                                    window,
+                                                                    cx,
+                                                                )
+                                                                .detach();
+                                                        });
+                                                    },
+                                                )),
                                         )
                                         .when(!dir_path.is_empty(), |this| {
                                             this.child(
@@ -1502,7 +1547,7 @@ impl Render for GitGraph {
                                 .p_2()
                                 .border_b_1()
                                 .border_color(cx.theme().colors().border)
-                                .child(Label::new("Graph").color(Color::Muted)),
+                                .child(Label::new("Graph").color(Color::Muted).truncate()),
                         )
                         .child(
                             div()
@@ -1629,7 +1674,7 @@ impl SerializableItem for GitGraph {
 
     fn deserialize(
         project: Entity<Project>,
-        _: WeakEntity<Workspace>,
+        workspace_handle: WeakEntity<Workspace>,
         workspace_id: workspace::WorkspaceId,
         item_id: workspace::ItemId,
         window: &mut Window,
@@ -1640,7 +1685,7 @@ impl SerializableItem for GitGraph {
             .ok()
             .is_some_and(|is_open| is_open)
         {
-            let git_graph = cx.new(|cx| GitGraph::new(project, window, cx));
+            let git_graph = cx.new(|cx| GitGraph::new(project, workspace_handle, window, cx));
             Task::ready(Ok(git_graph))
         } else {
             Task::ready(Err(anyhow::anyhow!("No git graph to deserialize")))

@@ -3,11 +3,22 @@ use parking_lot::Mutex;
 use std::{
     collections::{BTreeMap, HashMap},
     ops::DerefMut,
+    path::Path,
     sync::{Arc, OnceLock},
+    time::Duration,
 };
 use util::{ResultExt, paths::SanitizedPath};
 
 use crate::{PathEvent, PathEventKind, Watcher};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WatcherMode {
+    #[default]
+    Native,
+    Poll {
+        interval_ms: u32,
+    },
+}
 
 pub struct FsWatcher {
     tx: smol::channel::Sender<()>,
@@ -50,7 +61,7 @@ impl Watcher for FsWatcher {
         let tx = self.tx.clone();
         let pending_paths = self.pending_path_events.clone();
 
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
         {
             // Return early if an ancestor of this path was already being watched.
             // saves a huge amount of memory
@@ -70,7 +81,7 @@ impl Watcher for FsWatcher {
                 return Ok(());
             }
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             if self.registrations.lock().contains_key(path) {
                 log::trace!("path to watch is already watched: {path:?}");
@@ -78,18 +89,25 @@ impl Watcher for FsWatcher {
             }
         }
 
+        let cano_path = path
+            .canonicalize()
+            .map(|v| SanitizedPath::new_arc::<std::path::Path>(v.as_ref()))
+            .ok();
         let root_path = SanitizedPath::new_arc(path);
         let path: Arc<std::path::Path> = path.into();
 
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
         let mode = notify::RecursiveMode::Recursive;
-        #[cfg(target_os = "linux")]
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         let mode = notify::RecursiveMode::NonRecursive;
 
+        let registration_path = path.clone();
+
         let registration_id = global({
-            let path = path.clone();
+            let watch_path = path.clone();
+            let callback_path = path;
             |g| {
-                g.add(path, mode, move |event: &notify::Event| {
+                g.add(watch_path, mode, move |event: &notify::Event| {
                     log::trace!("watcher received event: {event:?}");
                     let kind = match event.kind {
                         EventKind::Create(_) => Some(PathEventKind::Created),
@@ -101,13 +119,35 @@ impl Watcher for FsWatcher {
                         .paths
                         .iter()
                         .filter_map(|event_path| {
+                            let cano_path = cano_path.clone();
                             let event_path = SanitizedPath::new(event_path);
-                            event_path.starts_with(&root_path).then(|| PathEvent {
-                                path: event_path.as_path().to_path_buf(),
-                                kind,
-                            })
+                            if event_path.starts_with(&root_path) {
+                                return Some(PathEvent {
+                                    path: event_path.as_path().to_path_buf(),
+                                    kind,
+                                });
+                            }
+                            if let Some(cano) = &cano_path
+                                && event_path.cmp(&cano) == std::cmp::Ordering::Equal
+                            {
+                                return Some(PathEvent {
+                                    path: root_path.to_path_buf(),
+                                    kind,
+                                });
+                            }
+                            return None;
                         })
                         .collect::<Vec<_>>();
+
+                    let is_rescan_event = event.need_rescan();
+                    if is_rescan_event {
+                        log::warn!("filesystem watcher lost sync for {callback_path:?}");
+                        path_events.retain(|p| &p.path != callback_path.as_ref());
+                        path_events.push(PathEvent {
+                            path: callback_path.to_path_buf(),
+                            kind: Some(PathEventKind::Rescan),
+                        });
+                    }
 
                     if !path_events.is_empty() {
                         path_events.sort();
@@ -115,6 +155,7 @@ impl Watcher for FsWatcher {
                         if pending_paths.is_empty() {
                             tx.try_send(()).ok();
                         }
+                        coalesce_pending_rescans(&mut pending_paths, &mut path_events);
                         util::extend_sorted(
                             &mut *pending_paths,
                             path_events,
@@ -126,7 +167,9 @@ impl Watcher for FsWatcher {
             }
         })??;
 
-        self.registrations.lock().insert(path, registration_id);
+        self.registrations
+            .lock()
+            .insert(registration_path, registration_id);
 
         Ok(())
     }
@@ -139,6 +182,143 @@ impl Watcher for FsWatcher {
 
         global(|w| w.remove(registration))
     }
+}
+
+pub(crate) struct PollFsWatcher {
+    watcher: Mutex<(notify::PollWatcher, Vec<Arc<std::path::Path>>)>,
+}
+
+impl PollFsWatcher {
+    pub fn new(
+        tx: smol::channel::Sender<()>,
+        pending_path_events: Arc<Mutex<Vec<PathEvent>>>,
+        poll_interval: Duration,
+    ) -> anyhow::Result<Self> {
+        let config = notify::Config::default().with_poll_interval(poll_interval);
+
+        let watcher = notify::PollWatcher::new(
+            move |event: Result<notify::Event, notify::Error>| {
+                let Some(event) = event
+                    .ok()
+                    .filter(|event| !matches!(event.kind, EventKind::Access(_)))
+                else {
+                    return;
+                };
+
+                let kind = match event.kind {
+                    EventKind::Create(_) => Some(PathEventKind::Created),
+                    EventKind::Modify(_) => Some(PathEventKind::Changed),
+                    EventKind::Remove(_) => Some(PathEventKind::Removed),
+                    _ => None,
+                };
+
+                let mut path_events = event
+                    .paths
+                    .iter()
+                    .map(|event_path| PathEvent {
+                        path: event_path.to_path_buf(),
+                        kind,
+                    })
+                    .collect::<Vec<_>>();
+
+                if !path_events.is_empty() {
+                    path_events.sort();
+                    let mut pending_paths = pending_path_events.lock();
+                    if pending_paths.is_empty() {
+                        tx.try_send(()).ok();
+                    }
+                    util::extend_sorted(&mut *pending_paths, path_events, usize::MAX, |a, b| {
+                        a.path.cmp(&b.path)
+                    });
+                }
+            },
+            config,
+        )?;
+
+        Ok(Self {
+            watcher: Mutex::new((watcher, Vec::new())),
+        })
+    }
+}
+
+impl Watcher for PollFsWatcher {
+    fn add(&self, path: &std::path::Path) -> anyhow::Result<()> {
+        use notify::Watcher;
+
+        if self
+            .watcher
+            .lock()
+            .1
+            .iter()
+            .any(|watched_path| path.starts_with(watched_path.as_ref()))
+        {
+            log::trace!("path to watch is covered by existing registration: {path:?}");
+            return Ok(());
+        }
+
+        let mut guard = self.watcher.lock();
+        guard.0.watch(path, notify::RecursiveMode::Recursive)?;
+        guard.1.push(path.into());
+        Ok(())
+    }
+
+    fn remove(&self, path: &std::path::Path) -> anyhow::Result<()> {
+        use notify::Watcher;
+        let mut guard = self.watcher.lock();
+        guard.0.unwatch(path)?;
+        guard.1.retain(|p| p.as_ref() != path);
+        Ok(())
+    }
+}
+
+fn coalesce_pending_rescans(pending_paths: &mut Vec<PathEvent>, path_events: &mut Vec<PathEvent>) {
+    if !path_events
+        .iter()
+        .any(|event| event.kind == Some(PathEventKind::Rescan))
+    {
+        return;
+    }
+
+    let mut new_rescan_paths: Vec<std::path::PathBuf> = path_events
+        .iter()
+        .filter(|e| e.kind == Some(PathEventKind::Rescan))
+        .map(|e| e.path.clone())
+        .collect();
+    new_rescan_paths.sort_unstable();
+
+    let mut deduped_rescans: Vec<std::path::PathBuf> = Vec::with_capacity(new_rescan_paths.len());
+    for path in new_rescan_paths {
+        if deduped_rescans
+            .iter()
+            .any(|ancestor| path != *ancestor && path.starts_with(ancestor))
+        {
+            continue;
+        }
+        deduped_rescans.push(path);
+    }
+
+    deduped_rescans.retain(|new_path| {
+        !pending_paths
+            .iter()
+            .any(|pending| is_covered_rescan(pending.kind, new_path, &pending.path))
+    });
+
+    if !deduped_rescans.is_empty() {
+        pending_paths.retain(|pending| {
+            !deduped_rescans.iter().any(|rescan_path| {
+                pending.path == *rescan_path
+                    || is_covered_rescan(pending.kind, &pending.path, rescan_path)
+            })
+        });
+    }
+
+    path_events.retain(|event| {
+        event.kind != Some(PathEventKind::Rescan) || deduped_rescans.contains(&event.path)
+    });
+}
+
+fn is_covered_rescan(kind: Option<PathEventKind>, path: &Path, ancestor: &Path) -> bool {
+    kind == Some(PathEventKind::Rescan) && path != ancestor && path.starts_with(ancestor)
 }
 
 #[derive(Default, Debug, Copy, Clone, PartialEq, Eq, Hash)]
@@ -160,6 +340,8 @@ pub struct GlobalWatcher {
 
     // DANGER: never keep the state lock while holding the watcher lock
     // two mutexes because calling watcher.add triggers an watcher.event, which needs watchers.
+    #[cfg(target_os = "macos")]
+    watcher: Mutex<notify::FsEventWatcher>,
     #[cfg(target_os = "linux")]
     watcher: Mutex<notify::INotifyWatcher>,
     #[cfg(target_os = "freebsd")]
@@ -220,6 +402,97 @@ impl GlobalWatcher {
 
 static FS_WATCHER_INSTANCE: OnceLock<anyhow::Result<GlobalWatcher, notify::Error>> =
     OnceLock::new();
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn rescan(path: &str) -> PathEvent {
+        PathEvent {
+            path: PathBuf::from(path),
+            kind: Some(PathEventKind::Rescan),
+        }
+    }
+
+    fn changed(path: &str) -> PathEvent {
+        PathEvent {
+            path: PathBuf::from(path),
+            kind: Some(PathEventKind::Changed),
+        }
+    }
+
+    struct TestCase {
+        name: &'static str,
+        pending_paths: Vec<PathEvent>,
+        path_events: Vec<PathEvent>,
+        expected_pending_paths: Vec<PathEvent>,
+        expected_path_events: Vec<PathEvent>,
+    }
+
+    #[test]
+    fn test_coalesce_pending_rescans() {
+        let test_cases = [
+            TestCase {
+                name: "coalesces descendant rescans under pending ancestor",
+                pending_paths: vec![rescan("/root")],
+                path_events: vec![rescan("/root/child"), rescan("/root/child/grandchild")],
+                expected_pending_paths: vec![rescan("/root")],
+                expected_path_events: vec![],
+            },
+            TestCase {
+                name: "new ancestor rescan replaces pending descendant rescans",
+                pending_paths: vec![
+                    changed("/other"),
+                    rescan("/root/child"),
+                    rescan("/root/child/grandchild"),
+                ],
+                path_events: vec![rescan("/root")],
+                expected_pending_paths: vec![changed("/other")],
+                expected_path_events: vec![rescan("/root")],
+            },
+            TestCase {
+                name: "same path rescan replaces pending non-rescan event",
+                pending_paths: vec![changed("/root")],
+                path_events: vec![rescan("/root")],
+                expected_pending_paths: vec![],
+                expected_path_events: vec![rescan("/root")],
+            },
+            TestCase {
+                name: "unrelated rescans are preserved",
+                pending_paths: vec![rescan("/root-a")],
+                path_events: vec![rescan("/root-b")],
+                expected_pending_paths: vec![rescan("/root-a")],
+                expected_path_events: vec![rescan("/root-b")],
+            },
+            TestCase {
+                name: "batch ancestor rescan replaces descendant rescan",
+                pending_paths: vec![],
+                path_events: vec![rescan("/root/child"), rescan("/root")],
+                expected_pending_paths: vec![],
+                expected_path_events: vec![rescan("/root")],
+            },
+        ];
+
+        for test_case in test_cases {
+            let mut pending_paths = test_case.pending_paths;
+            let mut path_events = test_case.path_events;
+
+            coalesce_pending_rescans(&mut pending_paths, &mut path_events);
+
+            assert_eq!(
+                pending_paths, test_case.expected_pending_paths,
+                "pending_paths mismatch for case: {}",
+                test_case.name
+            );
+            assert_eq!(
+                path_events, test_case.expected_path_events,
+                "path_events mismatch for case: {}",
+                test_case.name
+            );
+        }
+    }
+}
 
 fn handle_event(event: Result<notify::Event, notify::Error>) {
     log::trace!("global handle event: {event:?}");

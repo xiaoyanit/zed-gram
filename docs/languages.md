@@ -45,9 +45,10 @@ Some work out-of-the box and others rely on 3rd party extensions.
 - [Makefile](./languages/makefile.md)
 - [Markdown](./languages/markdown.md) \*
 - [Nim](./languages/nim.md)
+- [Nix](./languages/nix.md) \*
 - [OCaml](./languages/ocaml.md)
 - [Odin](./languages/odin.md) \*
-- [OpenTofu](./languages/opentofu.md)
+- [OpenTofu](./languages/opentofu.md) \*
 - [PHP](./languages/php.md)
 - [Prisma](./languages/prisma.md)
 - [Proto](./languages/proto.md)
@@ -72,7 +73,7 @@ Some work out-of-the box and others rely on 3rd party extensions.
 - [TypeScript](./languages/typescript.md) \*
 - [Uiua](./languages/uiua.md)
 - [Vue](./languages/vue.md)
-- [XML](./languages/xml.md)
+- [XML](./languages/xml.md) \*
 - [YAML](./languages/yaml.md) \*
 - [Yara](./languages/yarn.md)
 - [Yarn](./languages/yarn.md)
@@ -110,7 +111,6 @@ Some work out-of-the box and others rely on 3rd party extensions.
 - [Exograph](https://github.com/exograph/zed-extension)
 - [Fortran](https://github.com/Xavier-Maruff/zed-fortran)
 - [F#](https://github.com/nathanjcollins/zed-fsharp)
-- [Gemini gemtext](https://github.com/clseibold/gemini-zed)
 - [Git Firefly](https://github.com/d1y/git_firefly)
 - [GraphQL](https://github.com/11bit/zed-extension-graphql)
 - [Groq](https://github.com/juice49/zed-groq)
@@ -127,7 +127,7 @@ Some work out-of-the box and others rely on 3rd party extensions.
 - [Markdown Oxide](https://github.com/Feel-ix-343/markdown-oxide-zed)
 - [Marksman](https://github.com/vitallium/zed-marksman)
 - [Matlab](https://github.com/rzukic/zed-matlab)
-- [Meson](https://github.com/hqnna/zed-meson)
+- [Meson](https://github.com/jobpaardekooper/zed-meson)
 - [Navi](https://github.com/navi-language/zed-navi)
 - [NeoCMake](https://github.com/k0tran/zed_neocmake)
 - [Nginx](https://github.com/d1y/nginx-zed)

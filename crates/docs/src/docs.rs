@@ -1,10 +1,10 @@
 use std::cmp::min;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::{borrow::Cow, sync::Arc, time::Duration};
 
 use anyhow::Result;
 use app_actions::{ChangeKeybinding, OpenDocs, OpenDocsAt, OpenGramUrl, docs_search};
-use assets::Docs;
+use assets::lookup_docs;
 use editor::EditorEvent;
 use gpui::{
     Action, Entity, EventEmitter, FocusHandle, Focusable, IsZero as _, ListState,
@@ -13,7 +13,7 @@ use gpui::{
 use language::LanguageRegistry;
 use markdown_preview::markdown_elements::{Link, ParsedMarkdown, ParsedMarkdownElement};
 use markdown_preview::markdown_parser::parse_markdown;
-use markdown_preview::markdown_renderer::{RenderContext, render_markdown_block};
+use markdown_preview::markdown_renderer::{MermaidState, RenderContext, render_markdown_block};
 use markdown_preview::{
     ScrollDown, ScrollDownByItem, ScrollPageDown, ScrollPageUp, ScrollUp, ScrollUpByItem,
 };
@@ -40,6 +40,7 @@ pub(crate) struct DocumentationView {
     current: SharedString,
     back: Vec<SharedString>,
     forward: Vec<SharedString>,
+    mermaid_state: MermaidState,
     parsing_markdown_task: Option<Task<Result<()>>>,
 }
 
@@ -47,6 +48,7 @@ impl EventEmitter<EditorEvent> for DocumentationView {}
 
 impl Render for DocumentationView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let current = self.current.to_string();
         let settings = ThemeSettings::get_global(cx);
         let buffer_size = settings.buffer_font_size(cx);
         let line_height = (2 * buffer_size).round();
@@ -106,33 +108,54 @@ impl Render for DocumentationView {
                 ),
             )
             .child(div().flex_grow().map(|this| {
+                let current = current.clone();
                 this.child(
                     list(
                         self.list_state.clone(),
-                        cx.processor(|this, ix, window, cx| {
+                        cx.processor(move |this, ix, window, cx| {
                             let Some(contents) = &this.contents else {
                                 return div().into_any();
                             };
 
-                            let mut render_cx =
-                                RenderContext::new(Some(this.workspace.clone()), window, cx)
-                                    .with_link_clicked_callback(move |link: Link, window, cx| {
-                                        match link {
-                                            Link::Web { url } => {
-                                                open_doc_url(url.into(), window, cx)
-                                            }
-                                            Link::Path { path, .. } => open_doc_url(
-                                                SharedString::from(
-                                                    path.to_str().unwrap().to_string(),
-                                                ),
-                                                window,
-                                                cx,
-                                            ),
+                            let current = current.clone();
+                            let mut render_cx = RenderContext::new(
+                                Some(this.workspace.clone()),
+                                &this.mermaid_state,
+                                window,
+                                cx,
+                            )
+                            .with_link_clicked_callback(move |link: Link, window, cx| match link {
+                                Link::Web { url } => open_doc_url(url.into(), window, cx),
+                                Link::Path { path, .. } => {
+                                    let from = if let Some(base) = Path::new(&current).parent() {
+                                        let path = path.to_str().unwrap().to_string();
+                                        if path.starts_with("../") {
+                                            Path::new(".").join(
+                                                base.parent()
+                                                    .unwrap()
+                                                    .join(path.strip_prefix("../").unwrap()),
+                                            )
+                                        } else if path.starts_with("./") {
+                                            base.join(path.strip_prefix("./").unwrap())
+                                        } else {
+                                            base.join(path.as_str())
                                         }
-                                    });
+                                    } else {
+                                        path
+                                    };
+
+                                    open_doc_url(
+                                        SharedString::from(from.to_str().unwrap().to_string()),
+                                        window,
+                                        cx,
+                                    )
+                                }
+                            });
 
                             let block = contents.children.get(ix).unwrap();
                             let rendered_block = render_markdown_block(block, &mut render_cx);
+                            let selected_block = this.selected_block;
+                            let scaled_rems = render_cx.scaled_rems(1.0);
 
                             let should_apply_padding = Self::should_apply_padding_between(
                                 block,
@@ -149,11 +172,11 @@ impl Render for DocumentationView {
                                     let indicator = div()
                                         .h_full()
                                         .w(px(4.0))
-                                        .when(ix == this.selected_block, |this| {
+                                        .when(ix == selected_block, |this| {
                                             this.bg(cx.theme().colors().border)
                                         })
                                         .group_hover("markdown-block", |s| {
-                                            if ix == this.selected_block {
+                                            if ix == selected_block {
                                                 s
                                             } else {
                                                 s.bg(cx.theme().colors().border_variant)
@@ -164,11 +187,7 @@ impl Render for DocumentationView {
                                     container.child(
                                         div()
                                             .relative()
-                                            .child(
-                                                div()
-                                                    .pl(render_cx.scaled_rems(1.0))
-                                                    .child(rendered_block),
-                                            )
+                                            .child(div().pl(scaled_rems).child(rendered_block))
                                             .child(indicator.absolute().left_0().top_0()),
                                     )
                                 })
@@ -187,26 +206,8 @@ pub fn open_search(window: &mut Window, cx: &mut App) {
 }
 
 pub fn open_doc_url(url: SharedString, window: &mut Window, cx: &mut App) {
-    let url = url.to_string();
-    let url = url
-        .strip_prefix("./")
-        .map(|url| "gram://docs/".to_owned() + url)
-        .unwrap_or(url);
-    let url = if url.starts_with("#") {
-        // TODO: Anchor links are not supported yet
-        return;
-    } else if !url.starts_with("http") && !url.starts_with("gram://") {
-        "gram://docs/".to_owned() + &url
-    } else {
-        url
-    };
-    let url = if url.starts_with("gram://docs/") && !url.ends_with(".md") {
-        url + ".md"
-    } else {
-        url
-    };
     if url.starts_with("gram://docs/") {
-        window.dispatch_action(Box::new(OpenDocsAt { path: url }), cx);
+        window.dispatch_action(Box::new(OpenDocsAt { path: url.into() }), cx);
     } else if url.starts_with("gram://kb/") {
         let action = url.strip_prefix("gram://kb/").unwrap().to_string();
         window.dispatch_action(Box::new(ChangeKeybinding { action }), cx);
@@ -214,9 +215,25 @@ pub fn open_doc_url(url: SharedString, window: &mut Window, cx: &mut App) {
         let action = url.strip_prefix("gram://action/").unwrap().to_string();
         window.dispatch_action(Box::new(ChangeKeybinding { action }), cx);
     } else if url.starts_with("gram://") {
-        window.dispatch_action(Box::new(OpenGramUrl { url }), cx);
-    } else {
+        window.dispatch_action(Box::new(OpenGramUrl { url: url.into() }), cx);
+    } else if url.starts_with("http://") || url.starts_with("https://") {
         cx.open_url(&url);
+    } else {
+        let url = url.strip_prefix("./").unwrap_or(&url);
+        // TODO: Anchor links are not supported yet
+        if url.starts_with("#") {
+            return;
+        }
+        let url = url.split_once("#").map(|s| s.0).unwrap_or(&url);
+        let url = format!("gram://docs/{url}");
+        let url = if url.contains(".md#") {
+            url.replace(".md#", "#")
+        } else if !url.ends_with(".md") {
+            url + ".md"
+        } else {
+            url
+        };
+        window.dispatch_action(Box::new(OpenDocsAt { path: url }), cx);
     }
 }
 
@@ -264,6 +281,7 @@ impl DocumentationView {
             current: SharedString::from(""),
             back: Vec::new(),
             forward: Vec::new(),
+            mermaid_state: Default::default(),
             parsing_markdown_task: None,
             image_cache: RetainAllImageCache::new(cx),
             contents: None,
@@ -496,7 +514,7 @@ fn preprocess_text(text: &str, actions: Vec<Box<dyn Action>>) -> String {
 }
 
 fn get_docs<'b>(path: &str) -> Option<Cow<'b, str>> {
-    if let Some(text) = Docs::get(&path) {
+    if let Some(text) = lookup_docs(&path) {
         Some(match text.data {
             Cow::Borrowed(bytes) => Cow::Borrowed(std::str::from_utf8(bytes).unwrap()),
             Cow::Owned(bytes) => Cow::Owned(String::from_utf8(bytes).unwrap()),

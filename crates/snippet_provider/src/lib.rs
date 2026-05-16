@@ -185,7 +185,11 @@ impl SnippetProvider {
         self.watch_tasks.push(cx.spawn(async move |this, cx| {
             let fs = this.read_with(cx, |this, _| this.fs.clone())?;
             let watched_path = path.clone();
-            let watcher = fs.watch(&watched_path, Duration::from_secs(1));
+            let watcher = fs.watch(
+                &watched_path,
+                Duration::from_secs(1),
+                fs::fs_watcher::WatcherMode::Native,
+            );
             initial_scan(this.clone(), path, cx.clone()).await?;
 
             let (mut entries, _) = watcher.await;
@@ -210,9 +214,7 @@ impl SnippetProvider {
             .snippets
             .get(language)
             .cloned()
-            .unwrap_or_default()
-            .into_iter()
-            .flat_map(|(_, snippets)| snippets.into_iter())
+            .unwrap_or_default().into_values().flat_map(|snippets| snippets.into_iter())
             .collect();
         if LOOKUP_GLOBALS {
             if let Some(global_watcher) = cx.try_global::<GlobalSnippetWatcher>() {

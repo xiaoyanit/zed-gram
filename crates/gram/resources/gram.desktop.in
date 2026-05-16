@@ -3,7 +3,7 @@ Version=1.0
 Type=Application
 Name=$APP_NAME
 GenericName=Text Editor
-Comment=A high-performance, multiplayer code editor.
+Comment=A code editor for humanoid apes and grumpy toads
 TryExec=$APP_CLI
 StartupNotify=$DO_STARTUP_NOTIFY
 Exec=$APP_CLI $APP_ARGS
@@ -15,6 +15,7 @@ Keywords=gram;
 # If this happens to you, an unconfirmed fix may be to install Arch's `gnome-defaults-list` package.
 MimeType=text/plain;application/x-zerosize;x-scheme-handler/gram;
 Actions=NewWorkspace;
+StartupWMClass=app.liten.Gram
 
 [Desktop Action NewWorkspace]
 Exec=$APP_CLI --new $APP_ARGS

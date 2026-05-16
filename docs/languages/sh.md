@@ -58,5 +58,5 @@ shfmt --version
 
 ## See also:
 
-- [Gram Docs: Language Support: Bash](./bash.md)
-- [Gram Docs: Language Support: Fish](./fish.md)
+- [Language Support for Bash](./bash.md)
+- [Language Support for Fish](./fish.md)

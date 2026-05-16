@@ -1,13 +1,13 @@
 [package]
 name = "crashes"
-version = "0.1.0"
+version.workspace = true
+repository.workspace = true
 publish.workspace = true
 edition.workspace = true
 license = "GPL-3.0-or-later"
 
 [dependencies]
-bincode.workspace = true
-cfg-if.workspace = true
+bitcode.workspace = true
 crash-handler.workspace = true
 extension_host.workspace = true
 log.workspace = true

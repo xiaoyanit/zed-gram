@@ -184,9 +184,7 @@ impl VsCodeSettings {
             journal: None,
             line_indicator_format: None,
             log: None,
-            message_editor: None,
             node: self.node_binary_settings(),
-            notification_panel: None,
             outline_panel: self.outline_panel_settings_content(),
             preview_tabs: self.preview_tabs_settings_content(),
             project: self.project_settings_content(),
@@ -263,6 +261,7 @@ impl VsCodeSettings {
             rounded_selection: self.read_bool("editor.roundedSelection"),
             scroll_beyond_last_line: None,
             scroll_sensitivity: self.read_f32("editor.mouseWheelScrollSensitivity"),
+            smooth_scroll: self.smooth_scroll_content(),
             scrollbar: self.scrollbar_content(),
             search: self.search_content(),
             search_wrap: None,
@@ -282,12 +281,20 @@ impl VsCodeSettings {
             use_smartcase_search: self.read_bool("search.smartCase"),
             vertical_scroll_margin: self.read_f32("editor.cursorSurroundingLines"),
             completion_menu_scrollbar: None,
+            supertab_fallback: None,
         }
     }
 
     fn sticky_scroll_content(&self) -> Option<StickyScrollContent> {
         skip_default(StickyScrollContent {
             enabled: self.read_bool("editor.stickyScroll.enabled"),
+        })
+    }
+
+    fn smooth_scroll_content(&self) -> Option<SmoothScrollContent> {
+        skip_default(SmoothScrollContent {
+            enabled: self.read_bool("editor.smoothScrolling"),
+            duration: None,
         })
     }
 
@@ -541,6 +548,7 @@ impl VsCodeSettings {
                         ShowCloseButton::Hidden
                     }
                 }),
+            show_unsaved_indicator: None,
         })
     }
 
@@ -575,10 +583,12 @@ impl VsCodeSettings {
     fn status_bar_settings_content(&self) -> Option<StatusBarSettingsContent> {
         skip_default(StatusBarSettingsContent {
             show: self.read_bool("workbench.statusBar.visible"),
+            active_file: None,
             active_language_button: None,
             cursor_position_button: None,
             line_endings_button: None,
             active_encoding_button: None,
+            position: None,
         })
     }
 
@@ -726,6 +736,7 @@ impl VsCodeSettings {
     fn workspace_settings_content(&self) -> WorkspaceSettingsContent {
         WorkspaceSettingsContent {
             active_pane_modifiers: self.active_pane_modifiers(),
+            text_rendering_mode: None,
             autosave: self.read_enum("files.autoSave", |s| match s {
                 "off" => Some(AutosaveSetting::Off),
                 "afterDelay" => Some(AutosaveSetting::AfterDelay {
@@ -765,6 +776,7 @@ impl VsCodeSettings {
             restore_on_file_reopen: self.read_bool("workbench.editor.restoreViewState"),
             restore_on_startup: None,
             window_decorations: None,
+            option_as_alt: None,
             use_system_path_prompts: self.read_bool("files.simpleDialog.enable"),
             use_system_prompts: None,
             use_system_window_tabs: self.read_bool("window.nativeTabs"),
@@ -794,8 +806,6 @@ impl VsCodeSettings {
 
     fn worktree_settings_content(&self) -> WorktreeSettingsContent {
         WorktreeSettingsContent {
-            project_name: None,
-            prevent_sharing_in_public_channels: false,
             file_scan_exclusions: self
                 .read_value("files.watcherExclude")
                 .and_then(|v| v.as_array())
@@ -816,6 +826,7 @@ impl VsCodeSettings {
                 .filter(|r| !r.is_empty()),
             private_files: None,
             hidden_files: None,
+            file_watcher: None,
         }
     }
 }

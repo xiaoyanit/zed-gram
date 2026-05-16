@@ -1,6 +1,7 @@
 [package]
 name = "languages"
-version = "0.1.0"
+version.workspace = true
+repository.workspace = true
 edition.workspace = true
 publish.workspace = true
 license = "GPL-3.0-or-later"
@@ -20,6 +21,7 @@ load-grammars = [
     "tree-sitter-css",
     "tree-sitter-diff",
     "tree-sitter-gitcommit",
+    "tree-sitter-git-rebase",
     "tree-sitter-erlang",
     "tree-sitter-gleam",
     "tree-sitter-go",
@@ -30,7 +32,7 @@ load-grammars = [
     "tree-sitter-jsdoc",
     "tree-sitter-json",
     "tree-sitter-lua",
-    "tree-sitter-emmyluadoc",
+    "tree-sitter-nix",
     "tree-sitter-md",
     "tree-sitter-odin",
     "tree-sitter-python",
@@ -40,6 +42,7 @@ load-grammars = [
     "tree-sitter-sql",
     "tree-sitter-toml",
     "tree-sitter-typescript",
+    "tree-sitter-xml",
     "tree-sitter-yaml",
     "tree-sitter-zig",
 ]
@@ -74,6 +77,7 @@ project.workspace = true
 regex.workspace = true
 rope.workspace = true
 rust-embed.workspace = true
+semver.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde_json_lenient.workspace = true
@@ -93,6 +97,7 @@ tree-sitter-css = { workspace = true, optional = true }
 tree-sitter-diff = { workspace = true, optional = true }
 tree-sitter-erlang = { workspace = true, optional = true }
 tree-sitter-gitcommit = { workspace = true, optional = true }
+tree-sitter-git-rebase = { workspace = true, optional = true }
 tree-sitter-gleam = { workspace = true, optional = true }
 tree-sitter-go = { workspace = true, optional = true }
 tree-sitter-go-mod = { workspace = true, optional = true }
@@ -102,7 +107,7 @@ tree-sitter-html = { workspace = true, optional = true }
 tree-sitter-jsdoc = { workspace = true, optional = true }
 tree-sitter-json = { workspace = true, optional = true }
 tree-sitter-lua = { workspace = true, optional = true }
-tree-sitter-emmyluadoc = { workspace = true, optional = true }
+tree-sitter-nix = { workspace = true, optional = true }
 tree-sitter-md = { workspace = true, optional = true }
 tree-sitter-odin = { workspace = true, optional = true }
 tree-sitter-python = { workspace = true, optional = true }
@@ -112,6 +117,7 @@ tree-sitter-scheme = { workspace = true, optional = true }
 tree-sitter-sql = { workspace = true, optional = true }
 tree-sitter-toml = { workspace = true, optional = true }
 tree-sitter-typescript = { workspace = true, optional = true }
+tree-sitter-xml = { workspace = true, optional = true }
 tree-sitter-yaml = { workspace = true, optional = true }
 tree-sitter-zig = { workspace = true, optional = true }
 url.workspace = true
@@ -119,7 +125,6 @@ util.workspace = true
 
 [dev-dependencies]
 pretty_assertions.workspace = true
-text.workspace = true
 theme = { workspace = true, features = ["test-support"] }
 tree-sitter-bash.workspace = true
 tree-sitter-c.workspace = true
@@ -131,13 +136,14 @@ tree-sitter-go.workspace = true
 tree-sitter-html.workspace = true
 tree-sitter-hcl.workspace = true
 tree-sitter-lua.workspace = true
+tree-sitter-nix.workspace = true
 tree-sitter-odin.workspace = true
 tree-sitter-python.workspace = true
 tree-sitter-sql.workspace = true
 tree-sitter-scheme.workspace = true
 tree-sitter-toml.workspace = true
 tree-sitter-typescript.workspace = true
+tree-sitter-xml.workspace = true
 tree-sitter-zig.workspace = true
 tree-sitter.workspace = true
 unindent.workspace = true
-workspace = { workspace = true, features = ["test-support"] }

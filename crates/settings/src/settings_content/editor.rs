@@ -95,6 +95,10 @@ pub struct EditorSettingsContent {
     /// Default: 4.0
     #[serde(serialize_with = "crate::serialize_optional_f32_with_two_decimal_places")]
     pub fast_scroll_sensitivity: Option<f32>,
+    /// Whether to animate scrolling with a smooth easing effect.
+    ///
+    /// Default: disabled
+    pub smooth_scroll: Option<SmoothScrollContent>,
     /// Settings for sticking scopes to the top of the editor.
     ///
     /// Default: sticky scroll is disabled
@@ -215,6 +219,12 @@ pub struct EditorSettingsContent {
     /// 4. Never show the scrollbar:
     ///    "never" (default)
     pub completion_menu_scrollbar: Option<ShowScrollbar>,
+
+    /// What should Supertab do when not completing?
+    ///
+    /// 1. Tab: Insert a literal tab character (default).
+    /// 2. Indent: Indent the current line.
+    pub supertab_fallback: Option<SupertabFallback>,
 }
 
 #[derive(
@@ -320,6 +330,20 @@ pub struct StickyScrollContent {
     pub enabled: Option<bool>,
 }
 
+/// Smooth scroll related settings
+#[with_fallible_options]
+#[derive(Clone, Default, Debug, Serialize, Deserialize, JsonSchema, MergeFrom, PartialEq)]
+pub struct SmoothScrollContent {
+    /// Whether smooth scroll is enabled.
+    ///
+    /// Default: false
+    pub enabled: Option<bool>,
+    /// Scroll animation duration.
+    ///
+    /// Default: 125
+    pub duration: Option<DelayMs>,
+}
+
 /// Minimap related settings
 #[with_fallible_options]
 #[derive(Clone, Default, Debug, Serialize, Deserialize, JsonSchema, MergeFrom, PartialEq)]
@@ -422,6 +446,30 @@ pub enum DocumentColorsRenderMode {
     Border,
     /// Draw a background behind the color text.
     Background,
+}
+
+/// Supertab fallback: What to do when not completing
+#[derive(
+    Copy,
+    Clone,
+    Debug,
+    Default,
+    Serialize,
+    Deserialize,
+    PartialEq,
+    Eq,
+    JsonSchema,
+    MergeFrom,
+    strum::VariantArray,
+    strum::VariantNames,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum SupertabFallback {
+    /// Insert a literal tab (default).
+    #[default]
+    Tab,
+    /// Indent the current line.
+    Indent,
 }
 
 #[derive(

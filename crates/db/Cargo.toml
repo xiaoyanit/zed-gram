@@ -1,6 +1,7 @@
 [package]
 name = "db"
-version = "0.1.0"
+version.workspace = true
+repository.workspace = true
 edition.workspace = true
 publish.workspace = true
 license = "GPL-3.0-or-later"
@@ -26,7 +27,6 @@ smol.workspace = true
 sqlez.workspace = true
 sqlez_macros.workspace = true
 util.workspace = true
-app_env_vars.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }

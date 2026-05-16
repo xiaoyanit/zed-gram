@@ -88,7 +88,7 @@ repository = "https://github.com/gleam-lang/zed-gleam"
 [extensions.glsl]
 name ="glsl"
 ids=["vert", "frag"]
-repository = ""
+repository = "https://codeberg.org/GramEditor/glsl-extension"
 
 [extensions.graphql]
 name ="graphql"
@@ -178,7 +178,7 @@ repository = "https://github.com/zed-extensions/prisma"
 [extensions.proto]
 name ="proto"
 ids=["proto"]
-repository = ""
+repository = "https://codeberg.org/GramEditor/proto-extension"
 
 [extensions.purescript]
 name ="purescript"

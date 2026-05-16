@@ -1,3 +1,4 @@
+pub mod active_file_name;
 pub mod dock;
 pub mod history_manager;
 pub mod invalid_item_view;
@@ -25,7 +26,7 @@ pub use toast_layer::{ToastAction, ToastLayer, ToastView};
 use anyhow::{Context as _, Result, anyhow};
 use app_actions::Spawn;
 use client::{
-    Client, ErrorExt, TypedEnvelope, UserStore,
+    Client, ErrorExt, TypedEnvelope,
     proto::{self, ErrorCode, PanelId},
 };
 use collections::{HashMap, HashSet, hash_map};
@@ -72,7 +73,6 @@ pub use persistence::{
 use postage::stream::Stream;
 use project::{
     DirectoryLister, Project, ProjectEntryId, ProjectPath, ResolvedPath, Worktree, WorktreeId,
-    WorktreeSettings,
     debugger::{breakpoint_store::BreakpointStoreEvent, session::ThreadStatus},
     toolchain_store::ToolchainStoreEvent,
 };
@@ -83,7 +83,7 @@ use remote::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 use session::AppSession;
-use settings::{CenteredPaddingSettings, Settings, SettingsLocation};
+use settings::{CenteredPaddingSettings, Settings, StatusBarPosition};
 use sqlez::{
     bindable::{Bind, Column, StaticColumnCount},
     statement::Statement,
@@ -243,6 +243,8 @@ actions!(
         ResetOpenDocksSize,
         /// Reloads the application
         Reload,
+        /// Refreshes all top-level folders in the project from the file system.
+        RefreshFolders,
         /// Saves the current file with a new name.
         SaveAs,
         /// Saves without formatting.
@@ -832,7 +834,6 @@ pub fn register_serializable_item<I: SerializableItem>(cx: &mut App) {
 pub struct AppState {
     pub languages: Arc<LanguageRegistry>,
     pub client: Arc<Client>,
-    pub user_store: Entity<UserStore>,
     pub workspace_store: Entity<WorkspaceStore>,
     pub fs: Arc<dyn fs::Fs>,
     pub build_window_options: fn(Option<Uuid>, &mut App) -> WindowOptions,
@@ -878,7 +879,6 @@ impl AppState {
         let http_client = http_client::FakeHttpClient::with_404_response();
         let client = Client::new(http_client, cx);
         let session = cx.new(|cx| AppSession::new(Session::test(), cx));
-        let user_store = cx.new(|cx| UserStore::new(client.clone(), cx));
         let workspace_store = cx.new(|cx| WorkspaceStore::new(client.clone(), cx));
 
         theme::init(theme::LoadThemes::JustBase, cx);
@@ -888,7 +888,6 @@ impl AppState {
             client,
             fs,
             languages,
-            user_store,
             workspace_store,
             node_runtime: NodeRuntime::unavailable(),
             build_window_options: |_, _| Default::default(),
@@ -965,7 +964,6 @@ pub enum Event {
         item: Box<dyn WeakItemHandle>,
         save_intent: SaveIntent,
     },
-    ContactRequestedJoin(u64),
     WorkspaceCreated(WeakEntity<Workspace>),
     OpenBundledFile {
         text: Cow<'static, str>,
@@ -1052,7 +1050,6 @@ pub struct Workspace {
     app_state: Arc<AppState>,
     dispatching_keystrokes: Rc<RefCell<DispatchingKeystrokes>>,
     _subscriptions: Vec<Subscription>,
-    _observe_current_user: Task<Result<()>>,
     _schedule_serialize_workspace: Option<Task<()>>,
     _schedule_serialize_ssh_paths: Option<Task<()>>,
     pane_history_timestamp: Arc<AtomicUsize>,
@@ -1198,6 +1195,13 @@ impl Workspace {
         })
         .detach();
 
+        match WorkspaceSettings::get_global(cx).option_as_alt {
+            settings::OptionAsAlt::OnlyLeft => {
+                window.set_option_as_alt(gpui::OptionAsAlt::OnlyLeft)
+            }
+            settings::OptionAsAlt::Both => window.set_option_as_alt(gpui::OptionAsAlt::Both),
+        }
+
         let weak_handle = cx.entity().downgrade();
         let pane_history_timestamp = Arc::new(AtomicUsize::new(0));
 
@@ -1227,13 +1231,10 @@ impl Workspace {
             store.workspaces.insert(window_handle);
         });
 
-        let mut current_user = app_state.user_store.read(cx).watch_current_user();
         let mut connection_status = app_state.client.status();
-        let _observe_current_user = cx.spawn_in(window, async move |this, cx| {
-            current_user.next().await;
+        let _observe_connection_status = cx.spawn_in(window, async move |this, cx| {
             connection_status.next().await;
-            let mut stream =
-                Stream::map(current_user, drop).merge(Stream::map(connection_status, drop));
+            let mut stream = Stream::map(connection_status, drop);
 
             while stream.recv().await.is_some() {
                 this.update(cx, |_, cx| cx.notify())?;
@@ -1366,7 +1367,6 @@ impl Workspace {
             dirty_items: Default::default(),
             database_id: workspace_id,
             app_state,
-            _observe_current_user,
             _schedule_serialize_workspace: None,
             _schedule_serialize_ssh_paths: None,
             _subscriptions: subscriptions,
@@ -1406,7 +1406,6 @@ impl Workspace {
         let project_handle = Project::local(
             app_state.client.clone(),
             app_state.node_runtime.clone(),
-            app_state.user_store.clone(),
             app_state.languages.clone(),
             app_state.fs.clone(),
             env,
@@ -1704,10 +1703,6 @@ impl Workspace {
 
     pub fn app_state(&self) -> &Arc<AppState> {
         &self.app_state
-    }
-
-    pub fn user_store(&self) -> &Entity<UserStore> {
-        &self.app_state.user_store
     }
 
     pub fn project(&self) -> &Entity<Project> {
@@ -2083,8 +2078,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> oneshot::Receiver<Option<Vec<PathBuf>>> {
-        if self.project.read(cx).is_via_collab()
-            || self.project.read(cx).is_via_remote_server()
+        if self.project.read(cx).is_via_remote_server()
             || !WorkspaceSettings::get_global(cx).use_system_path_prompts
         {
             let prompt = self.on_prompt_for_new_path.take().unwrap();
@@ -2187,6 +2181,24 @@ impl Workspace {
             for future in futures {
                 future.await;
             }
+        }
+    }
+
+    /// Triggers a full rescan of all top-level folders (worktrees) in the project.
+    fn refresh_folders(
+        &mut self,
+        _: &RefreshFolders,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let worktrees: Vec<_> = self.worktrees(cx).collect();
+
+        for worktree in worktrees {
+            let task = worktree.update(cx, |worktree, cx| {
+                // Rescan the root of each worktree (empty path represents root)
+                worktree.rescan_directory(Arc::from(RelPath::empty()), cx)
+            });
+            task.detach_and_log_err(cx);
         }
     }
 
@@ -2486,13 +2498,12 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Task<Result<()>> {
         let window_handle = window.window_handle().downcast::<Self>();
-        let is_remote = self.project.read(cx).is_via_collab();
         let has_worktree = self.project.read(cx).worktrees(cx).next().is_some();
         let has_dirty_items = self.items(cx).any(|item| item.is_dirty(cx));
 
         let window_to_replace = if replace_current_window {
             window_handle
-        } else if is_remote || has_worktree || has_dirty_items {
+        } else if has_worktree || has_dirty_items {
             None
         } else {
             window_handle
@@ -2660,14 +2671,6 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let project = self.project.read(cx);
-        if project.is_via_collab() {
-            self.show_error(
-                &anyhow!("You cannot add folders to someone else's project"),
-                cx,
-            );
-            return;
-        }
         let paths = self.prompt_for_open_path(
             PathPromptOptions {
                 files: false,
@@ -3992,6 +3995,15 @@ impl Workspace {
             pane::Event::JoinIntoNext => {
                 self.join_pane_into_next(pane.clone(), window, cx);
             }
+            pane::Event::JoinIntoNextAsInactive => {
+                self.join_pane_into_next_as_inactive(pane.clone(), window, cx);
+            }
+            pane::Event::JoinIntoPrevious => {
+                self.join_pane_into_previous(pane.clone(), window, cx);
+            }
+            pane::Event::JoinIntoPreviousAsInactive => {
+                self.join_pane_into_previous_as_inactive(pane.clone(), window, cx);
+            }
             pane::Event::JoinAll => {
                 self.join_all_panes(window, cx);
             }
@@ -4147,21 +4159,76 @@ impl Workspace {
         cx.notify();
     }
 
+    fn find_next_pane(&mut self, cx: &mut Context<Self>) -> Option<Entity<Pane>> {
+        self.find_pane_in_direction(SplitDirection::Right, cx)
+            .or_else(|| self.find_pane_in_direction(SplitDirection::Down, cx))
+            .or_else(|| self.find_pane_in_direction(SplitDirection::Left, cx))
+            .or_else(|| self.find_pane_in_direction(SplitDirection::Up, cx))
+    }
+
+    fn find_previous_pane(&mut self, cx: &mut Context<Self>) -> Option<Entity<Pane>> {
+        self.find_pane_in_direction(SplitDirection::Left, cx)
+            .or_else(|| self.find_pane_in_direction(SplitDirection::Up, cx))
+            .or_else(|| self.find_pane_in_direction(SplitDirection::Right, cx))
+            .or_else(|| self.find_pane_in_direction(SplitDirection::Down, cx))
+    }
     pub fn join_pane_into_next(
         &mut self,
         pane: Entity<Pane>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let next_pane = self
-            .find_pane_in_direction(SplitDirection::Right, cx)
-            .or_else(|| self.find_pane_in_direction(SplitDirection::Down, cx))
-            .or_else(|| self.find_pane_in_direction(SplitDirection::Left, cx))
-            .or_else(|| self.find_pane_in_direction(SplitDirection::Up, cx));
-        let Some(next_pane) = next_pane else {
+        let Some(next_pane) = self.find_next_pane(cx) else {
             return;
         };
         move_all_items(&pane, &next_pane, window, cx);
+        cx.notify();
+    }
+
+    pub fn join_pane_into_next_as_inactive(
+        &mut self,
+        pane: Entity<Pane>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(next_pane) = self.find_next_pane(cx) else {
+            return;
+        };
+        let active_item = next_pane.read(cx).active_item();
+        move_all_items(&pane, &next_pane, window, cx);
+        if let Some(active_item) = active_item {
+            self.activate_item(active_item.as_ref(), true, true, window, cx);
+        }
+        cx.notify();
+    }
+
+    pub fn join_pane_into_previous(
+        &mut self,
+        pane: Entity<Pane>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(previous_pane) = self.find_previous_pane(cx) else {
+            return;
+        };
+        move_all_items(&pane, &previous_pane, window, cx);
+        cx.notify();
+    }
+
+    pub fn join_pane_into_previous_as_inactive(
+        &mut self,
+        pane: Entity<Pane>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(previous_pane) = self.find_previous_pane(cx) else {
+            return;
+        };
+        let active_item = previous_pane.read(cx).active_item();
+        move_all_items(&pane, &previous_pane, window, cx);
+        if let Some(active_item) = active_item {
+            self.activate_item(active_item.as_ref(), true, true, window, cx);
+        }
         cx.notify();
     }
 
@@ -4250,22 +4317,10 @@ impl Workspace {
         let mut title = String::new();
 
         for (i, worktree) in project.visible_worktrees(cx).enumerate() {
-            let name = {
-                let settings_location = SettingsLocation {
-                    worktree_id: worktree.read(cx).id(),
-                    path: RelPath::empty(),
-                };
-
-                let settings = WorktreeSettings::get(Some(settings_location), cx);
-                match &settings.project_name {
-                    Some(name) => name.as_str(),
-                    None => worktree.read(cx).root_name_str(),
-                }
-            };
             if i > 0 {
                 title.push_str(", ");
             }
-            title.push_str(name);
+            title.push_str(worktree.read(cx).root_name_str());
         }
 
         if title.is_empty() {
@@ -4288,9 +4343,7 @@ impl Workspace {
             }
         }
 
-        if project.is_via_collab() {
-            title.push_str(" ↙");
-        } else if project.is_shared() {
+        if project.is_shared() {
             title.push_str(" ↗");
         }
 
@@ -4875,6 +4928,7 @@ impl Workspace {
             .on_action(cx.listener(Self::save_all))
             .on_action(cx.listener(Self::send_keystrokes))
             .on_action(cx.listener(Self::add_folder_to_project))
+            .on_action(cx.listener(Self::refresh_folders))
             .on_action(cx.listener(Self::close_window))
             .on_action(cx.listener(Self::activate_pane_at_index))
             .on_action(cx.listener(Self::move_item_to_pane_at_index))
@@ -5177,7 +5231,6 @@ impl Workspace {
         use session::Session;
 
         let client = project.read(cx).client();
-        let user_store = project.read(cx).user_store();
         let workspace_store = cx.new(|cx| WorkspaceStore::new(client.clone(), cx));
         let session = cx.new(|cx| AppSession::new(Session::test(), cx));
         window.activate_window();
@@ -5185,7 +5238,6 @@ impl Workspace {
             languages: project.read(cx).languages().clone(),
             workspace_store,
             client,
-            user_store,
             fs: project.read(cx).fs().clone(),
             build_window_options: |_, _| Default::default(),
             node_runtime: NodeRuntime::unavailable(),
@@ -5722,6 +5774,7 @@ impl Render for Workspace {
             .map(|(_, notification)| notification.entity_id())
             .collect::<Vec<_>>();
         let bottom_dock_layout = WorkspaceSettings::get_global(cx).bottom_dock_layout;
+        let status_bar_position = StatusBarSettings::get_global(cx).position;
 
         client_side_decorations(
             self.actions(div(), window, cx)
@@ -5749,6 +5802,8 @@ impl Render for Workspace {
                         .flex_1()
                         .flex()
                         .flex_col()
+                        .when(self.status_bar_visible(cx) && status_bar_position == StatusBarPosition::Top,
+                            |parent| parent.child(self.status_bar.clone()))
                         .child(
                             div()
                                 .id("workspace")
@@ -6093,9 +6148,8 @@ impl Render for Workspace {
                                 }))
                                 .children(self.render_notifications(window, cx)),
                         )
-                        .when(self.status_bar_visible(cx), |parent| {
-                            parent.child(self.status_bar.clone())
-                        })
+                        .when(self.status_bar_visible(cx) && status_bar_position == StatusBarPosition::Bottom,
+                            |parent| parent.child(self.status_bar.clone()))
                         .child(self.modal_layer.clone())
                         .child(self.toast_layer.clone()),
                 ),
@@ -6290,22 +6344,15 @@ pub fn open_paths(
                         && let Ok(workspace) = window.read(cx)
                     {
                         let project = workspace.project().read(cx);
-                        if project.is_local() && !project.is_via_collab() {
+                        if project.is_local() {
                             existing = Some(window);
                             open_visible = OpenVisible::None;
                             return;
                         }
                     }
-                    for window in local_workspace_windows(cx) {
-                        if let Ok(workspace) = window.read(cx) {
-                            let project = workspace.project().read(cx);
-                            if project.is_via_collab() {
-                                continue;
-                            }
-                            existing = Some(window);
-                            open_visible = OpenVisible::None;
-                            break;
-                        }
+                    if let Some(window) = local_workspace_windows(cx).into_iter().next() {
+                        existing = Some(window);
+                        open_visible = OpenVisible::None;
                     }
                 })?;
             }
@@ -6476,7 +6523,6 @@ pub fn open_remote_project_with_new_connection(
                 session,
                 app_state.client.clone(),
                 app_state.node_runtime.clone(),
-                app_state.user_store.clone(),
                 app_state.languages.clone(),
                 app_state.fs.clone(),
                 cx,
@@ -7803,6 +7849,85 @@ mod tests {
     }
 
     #[gpui::test]
+    async fn test_autosave_on_focus_change_in_multibuffer(cx: &mut gpui::TestAppContext) {
+        init_test(cx);
+
+        let fs = FakeFs::new(cx.executor());
+        let project = Project::test(fs, [], cx).await;
+        let (workspace, cx) =
+            cx.add_window_view(|window, cx| Workspace::test_new(project, window, cx));
+
+        // Create a multibuffer-like item with two child focus handles,
+        // simulating individual buffer editors within a multibuffer.
+        let item = cx.new(|cx| {
+            TestItem::new(cx)
+                .with_project_items(&[TestProjectItem::new(1, "1.txt", cx)])
+                .with_child_focus_handles(2, cx)
+        });
+        workspace.update_in(cx, |workspace, window, cx| {
+            workspace.add_item_to_active_pane(Box::new(item.clone()), None, true, window, cx);
+        });
+
+        // Set autosave to OnFocusChange and focus the first child handle,
+        // simulating the user's cursor being inside one of the multibuffer's excerpts.
+        item.update_in(cx, |item, window, cx| {
+            SettingsStore::update_global(cx, |settings, cx| {
+                settings.update_user_settings(cx, |settings| {
+                    settings.workspace.autosave = Some(AutosaveSetting::OnFocusChange);
+                })
+            });
+            item.is_dirty = true;
+            window.focus(&item.child_focus_handles[0], cx);
+        });
+        cx.executor().run_until_parked();
+        item.read_with(cx, |item, _| assert_eq!(item.save_count, 0));
+
+        // Moving focus from one child to another within the same item should
+        // NOT trigger autosave — focus is still within the item's focus hierarchy.
+        item.update_in(cx, |item, window, cx| {
+            window.focus(&item.child_focus_handles[1], cx);
+        });
+        cx.executor().run_until_parked();
+        item.read_with(cx, |item, _| {
+            assert_eq!(
+                item.save_count, 0,
+                "Switching focus between children within the same item should not autosave"
+            );
+        });
+
+        // Blurring the item saves the file. This is the core regression scenario:
+        // with `on_blur`, this would NOT trigger because `on_blur` only fires when
+        // the item's own focus handle is the leaf that lost focus. In a multibuffer,
+        // the leaf is always a child focus handle, so `on_blur` never detected
+        // focus leaving the item.
+        item.update_in(cx, |_, window, _| window.blur());
+        cx.executor().run_until_parked();
+        item.read_with(cx, |item, _| {
+            assert_eq!(
+                item.save_count, 1,
+                "Blurring should trigger autosave when focus was on a child of the item"
+            );
+        });
+
+        // Deactivating the window should also trigger autosave when a child of
+        // the multibuffer item currently owns focus.
+        item.update_in(cx, |item, window, cx| {
+            item.is_dirty = true;
+            window.focus(&item.child_focus_handles[0], cx);
+        });
+        cx.executor().run_until_parked();
+        item.read_with(cx, |item, _| assert_eq!(item.save_count, 1));
+
+        cx.deactivate_window();
+        item.read_with(cx, |item, _| {
+            assert_eq!(
+                item.save_count, 2,
+                "Deactivating window should trigger autosave when focus was on a child"
+            );
+        });
+    }
+
+    #[gpui::test]
     async fn test_pane_navigation(cx: &mut gpui::TestAppContext) {
         init_test(cx);
 
@@ -8513,6 +8638,187 @@ mod tests {
         workspace.update(cx, |workspace, _cx| {
             let active_pane = workspace.active_pane();
             assert_eq!(top_pane_id, active_pane.entity_id());
+        });
+    }
+
+    #[gpui::test]
+    async fn test_join_pane_into_next_as_inactive(cx: &mut gpui::TestAppContext) {
+        init_test(cx);
+
+        let fs = FakeFs::new(cx.executor());
+        let project = Project::test(fs, None, cx).await;
+        let (workspace, cx) =
+            cx.add_window_view(|window, cx| Workspace::test_new(project, window, cx));
+
+        // Create two panes: left and right
+        // Left has left_item active, right has right_item active
+        let left_item = cx.new(|cx| {
+            TestItem::new(cx).with_project_items(&[TestProjectItem::new(1, "left.txt", cx)])
+        });
+        let right_item = cx.new(|cx| {
+            TestItem::new(cx).with_project_items(&[TestProjectItem::new(2, "right.txt", cx)])
+        });
+
+        workspace.update_in(cx, |workspace, window, cx| {
+            workspace.add_item_to_active_pane(Box::new(left_item.clone()), None, false, window, cx);
+            workspace.split_pane(
+                workspace.active_pane().clone(),
+                SplitDirection::Right,
+                window,
+                cx,
+            );
+        });
+
+        let right_pane = workspace.update_in(cx, |workspace, window, cx| {
+            let right_pane = workspace.active_pane().clone();
+            workspace.add_item_to_active_pane(
+                Box::new(right_item.clone()),
+                None,
+                false,
+                window,
+                cx,
+            );
+            // Focus back to left pane
+            workspace.activate_previous_pane(window, cx);
+            right_pane
+        });
+
+        cx.executor().run_until_parked();
+
+        workspace.update_in(cx, |workspace, window, cx| {
+            // Active pane is left, join into right (as inactive)
+            assert_ne!(workspace.active_pane().entity_id(), right_pane.entity_id());
+            workspace.join_pane_into_next_as_inactive(workspace.active_pane().clone(), window, cx);
+        });
+
+        workspace.update(cx, |workspace, cx| {
+            let active_pane = workspace.active_pane();
+            assert_eq!(active_pane.entity_id(), right_pane.entity_id());
+            assert_eq!(2, active_pane.read(cx).items_len());
+            // The right pane's original active item should still be active
+            assert_eq!(
+                active_pane.read(cx).active_item().unwrap().item_id(),
+                right_item.item_id()
+            );
+        });
+    }
+
+    #[gpui::test]
+    async fn test_join_pane_into_previous(cx: &mut gpui::TestAppContext) {
+        init_test(cx);
+
+        let fs = FakeFs::new(cx.executor());
+        let project = Project::test(fs, None, cx).await;
+        let (workspace, cx) =
+            cx.add_window_view(|window, cx| Workspace::test_new(project, window, cx));
+
+        let left_item = cx.new(|cx| {
+            TestItem::new(cx).with_project_items(&[TestProjectItem::new(1, "left.txt", cx)])
+        });
+        let right_item = cx.new(|cx| {
+            TestItem::new(cx).with_project_items(&[TestProjectItem::new(2, "right.txt", cx)])
+        });
+
+        let left_pane = workspace.update_in(cx, |workspace, window, cx| {
+            let left_pane = workspace.active_pane().clone();
+            workspace.add_item_to_active_pane(Box::new(left_item.clone()), None, false, window, cx);
+            workspace.split_pane(
+                workspace.active_pane().clone(),
+                SplitDirection::Right,
+                window,
+                cx,
+            );
+            left_pane
+        });
+
+        workspace.update_in(cx, |workspace, window, cx| {
+            workspace.add_item_to_active_pane(
+                Box::new(right_item.clone()),
+                None,
+                false,
+                window,
+                cx,
+            );
+        });
+
+        cx.executor().run_until_parked();
+
+        workspace.update_in(cx, |workspace, window, cx| {
+            assert_ne!(workspace.active_pane().entity_id(), left_pane.entity_id());
+            workspace.join_pane_into_previous(workspace.active_pane().clone(), window, cx);
+        });
+
+        workspace.update(cx, |workspace, cx| {
+            let active_pane = workspace.active_pane();
+            assert_eq!(active_pane.entity_id(), left_pane.entity_id());
+            assert_eq!(2, active_pane.read(cx).items_len());
+            let item_ids: HashSet<_> = active_pane
+                .read(cx)
+                .items()
+                .map(|item| item.item_id())
+                .collect();
+            assert!(item_ids.contains(&left_item.item_id()));
+            assert!(item_ids.contains(&right_item.item_id()));
+        });
+    }
+
+    #[gpui::test]
+    async fn test_join_pane_into_previous_as_inactive(cx: &mut gpui::TestAppContext) {
+        init_test(cx);
+
+        let fs = FakeFs::new(cx.executor());
+        let project = Project::test(fs, None, cx).await;
+        let (workspace, cx) =
+            cx.add_window_view(|window, cx| Workspace::test_new(project, window, cx));
+
+        let left_item = cx.new(|cx| {
+            TestItem::new(cx).with_project_items(&[TestProjectItem::new(1, "left.txt", cx)])
+        });
+        let right_item = cx.new(|cx| {
+            TestItem::new(cx).with_project_items(&[TestProjectItem::new(2, "right.txt", cx)])
+        });
+
+        let left_pane = workspace.update_in(cx, |workspace, window, cx| {
+            let left_pane = workspace.active_pane().clone();
+            workspace.add_item_to_active_pane(Box::new(left_item.clone()), None, false, window, cx);
+            workspace.split_pane(
+                workspace.active_pane().clone(),
+                SplitDirection::Right,
+                window,
+                cx,
+            );
+            left_pane
+        });
+
+        workspace.update_in(cx, |workspace, window, cx| {
+            workspace.add_item_to_active_pane(
+                Box::new(right_item.clone()),
+                None,
+                false,
+                window,
+                cx,
+            );
+        });
+
+        cx.executor().run_until_parked();
+
+        workspace.update_in(cx, |workspace, window, cx| {
+            assert_ne!(workspace.active_pane().entity_id(), left_pane.entity_id());
+            workspace.join_pane_into_previous_as_inactive(
+                workspace.active_pane().clone(),
+                window,
+                cx,
+            );
+        });
+
+        workspace.update(cx, |workspace, cx| {
+            let active_pane = workspace.active_pane();
+            assert_eq!(active_pane.entity_id(), left_pane.entity_id());
+            assert_eq!(2, active_pane.read(cx).items_len());
+            assert_eq!(
+                active_pane.read(cx).active_item().unwrap().item_id(),
+                left_item.item_id()
+            );
         });
     }
 

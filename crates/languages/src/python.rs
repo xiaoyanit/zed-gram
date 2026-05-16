@@ -765,7 +765,7 @@ impl ContextProvider for PythonContextProvider {
             Ok(task::TaskVariables::from_iter(
                 test_target
                     .into_iter()
-                    .chain(module_target.into_iter())
+                    .chain(module_target)
                     .chain([toolchain]),
             ))
         })
@@ -1014,6 +1014,7 @@ fn python_env_kind_display(k: &PythonEnvironmentKind) -> &'static str {
         PythonEnvironmentKind::WindowsRegistry => "global (Windows Registry)",
         PythonEnvironmentKind::Uv => "uv",
         PythonEnvironmentKind::UvWorkspace => "uv (Workspace)",
+        PythonEnvironmentKind::WinPython => "WinPython",
     }
 }
 
@@ -2339,6 +2340,7 @@ impl LspAdapter for RuffLspAdapter {
                 LanguageServerBinaryOptions {
                     allow_path_lookup: true,
                     allow_binary_download: false,
+                    enable_auto_updates: false,
                     pre_release: false,
                 },
                 cached_binary,

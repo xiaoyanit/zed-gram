@@ -382,6 +382,8 @@ impl EditorElement {
         register_action(editor, window, Editor::unwrap_syntax_node);
         register_action(editor, window, Editor::select_enclosing_symbol);
         register_action(editor, window, Editor::move_to_enclosing_bracket);
+        register_action(editor, window, Editor::select_inside_delimiters);
+        register_action(editor, window, Editor::select_around_delimiters);
         register_action(editor, window, Editor::undo_selection);
         register_action(editor, window, Editor::redo_selection);
         if editor.read(cx).buffer_kind(cx) == ItemBufferKind::Multibuffer {
@@ -465,6 +467,7 @@ impl EditorElement {
         register_action(editor, window, Editor::toggle_code_actions);
         register_action(editor, window, Editor::open_excerpts);
         register_action(editor, window, Editor::open_excerpts_in_split);
+        register_action(editor, window, Editor::remove_trailing_whitespace);
         register_action(editor, window, Editor::toggle_soft_wrap);
         register_action(editor, window, Editor::toggle_tab_bar);
         register_action(editor, window, Editor::toggle_line_numbers);
@@ -2962,8 +2965,8 @@ impl EditorElement {
 
             editor
                 .tasks
-                .iter()
-                .filter_map(|(_, tasks)| {
+                .values()
+                .filter_map(|tasks| {
                     let multibuffer_point = tasks.offset.to_point(&snapshot.buffer_snapshot());
                     if multibuffer_point < offset_range_start
                         || multibuffer_point > offset_range_end
@@ -7493,21 +7496,27 @@ impl EditorElement {
                         };
 
                         let current_scroll_position = position_map.snapshot.scroll_position();
-                        let x = (current_scroll_position.x
+                        let base_scroll_position = editor
+                            .scroll_manager
+                            .scroll_animation()
+                            .map(|a| a.target_position)
+                            .unwrap_or(current_scroll_position);
+
+                        let x = (base_scroll_position.x
                             * ScrollPixelOffset::from(max_glyph_advance)
                             - ScrollPixelOffset::from(delta.x * scroll_sensitivity))
                             / ScrollPixelOffset::from(max_glyph_advance);
-                        let y = (current_scroll_position.y * ScrollPixelOffset::from(line_height)
+                        let y = (base_scroll_position.y * ScrollPixelOffset::from(line_height)
                             - ScrollPixelOffset::from(delta.y * scroll_sensitivity))
                             / ScrollPixelOffset::from(line_height);
                         let mut scroll_position =
                             point(x, y).clamp(&point(0., 0.), &position_map.scroll_max);
                         let forbid_vertical_scroll = editor.scroll_manager.forbid_vertical_scroll();
                         if forbid_vertical_scroll {
-                            scroll_position.y = current_scroll_position.y;
+                            scroll_position.y = base_scroll_position.y;
                         }
 
-                        if scroll_position != current_scroll_position {
+                        if scroll_position != base_scroll_position {
                             editor.scroll(scroll_position, axis, window, cx);
                             cx.stop_propagation();
                         } else if y < 0. {
@@ -8936,6 +8945,11 @@ impl Element for EditorElement {
                             cx,
                         );
                         editor.set_visible_column_count(f64::from(editor_width / em_advance));
+
+                        if let Some(target) = editor.scroll_manager.update_animation() {
+                            editor.set_scroll_position_internal(target, true, false, window, cx);
+                            window.request_animation_frame();
+                        }
 
                         if matches!(
                             editor.mode,

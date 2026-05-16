@@ -9,11 +9,6 @@ use crate::{
     SettingsPage, SettingsPageItem, SubPageLink, USER, all_language_names, sub_page_stack,
 };
 
-const DEFAULT_STRING: String = String::new();
-/// A default empty string reference. Useful in `pick` functions for cases either in dynamic item fields, or when dealing with `settings::Maybe`
-/// to avoid the "NO DEFAULT" case.
-const DEFAULT_EMPTY_STRING: Option<&String> = Some(&DEFAULT_STRING);
-
 const DEFAULT_SHARED_STRING: SharedString = SharedString::new_static("");
 /// A default empty string reference. Useful in `pick` functions for cases either in dynamic item fields, or when dealing with `settings::Maybe`
 /// to avoid the "NO DEFAULT" case.
@@ -25,23 +20,6 @@ pub(crate) fn settings_data(cx: &App) -> Vec<SettingsPage> {
             title: "General",
             items: vec![
                 SettingsPageItem::SectionHeader("General Settings"),
-                SettingsPageItem::SettingItem(SettingItem {
-                    files: PROJECT,
-                    title: "Project Name",
-                    description: "The displayed name of this project. If left empty, the root directory name will be displayed.",
-                    field: Box::new(
-                        SettingField {
-                            json_path: Some("project_name"),
-                            pick: |settings_content| {
-                                settings_content.project.worktree.project_name.as_ref().or(DEFAULT_EMPTY_STRING)
-                            },
-                            write: |settings_content, value| {
-                                settings_content.project.worktree.project_name = value.filter(|name| !name.is_empty());
-                            },
-                        }
-                    ),
-                    metadata: Some(Box::new(SettingsFieldMetadata { placeholder: Some("Project Name"), ..Default::default() })),
-                }),
                 SettingsPageItem::SettingItem(SettingItem {
                     title: "When Closing With No Tabs",
                     description: "What to do when using the 'close active item' action with no tabs.",
@@ -175,25 +153,7 @@ pub(crate) fn settings_data(cx: &App) -> Vec<SettingsPage> {
                     metadata: None,
                     files: USER,
                 }),
-                SettingsPageItem::SectionHeader("Scoped Settings"),
-                SettingsPageItem::SettingItem(SettingItem {
-                    files: USER,
-                    title: "Preview Channel",
-                    description: "Which settings should be activated only in Preview build of Gram.",
-                    field: Box::new(
-                        SettingField {
-                            json_path: Some("preview_channel_settings"),
-                            pick: |settings_content| {
-                                Some(settings_content)
-                            },
-                            write: |_settings_content, _value| {
-
-                            },
-                        }
-                        .unimplemented(),
-                    ),
-                    metadata: None,
-                }),
+                SettingsPageItem::SectionHeader("Profiles"),
                 SettingsPageItem::SettingItem(SettingItem {
                     files: USER,
                     title: "Settings Profiles",
@@ -777,6 +737,22 @@ pub(crate) fn settings_data(cx: &App) -> Vec<SettingsPage> {
                         .unimplemented(),
                     ),
                     metadata: None,
+                }),
+                SettingsPageItem::SectionHeader("Text Rendering"),
+                SettingsPageItem::SettingItem(SettingItem {
+                    title: "Text Rendering Mode",
+                    description: "The text rendering mode to use.",
+                    field: Box::new(SettingField {
+                        json_path: Some("text_rendering_mode"),
+                        pick: |settings_content| {
+                            settings_content.workspace.text_rendering_mode.as_ref()
+                        },
+                        write: |settings_content, value| {
+                            settings_content.workspace.text_rendering_mode = value;
+                        },
+                    }),
+                    metadata: None,
+                    files: USER,
                 }),
                 SettingsPageItem::SectionHeader("Cursor"),
                 SettingsPageItem::SettingItem(SettingItem {
@@ -1370,6 +1346,37 @@ pub(crate) fn settings_data(cx: &App) -> Vec<SettingsPage> {
                         metadata: None,
                         files: USER,
                     }),
+                    SettingsPageItem::SettingItem(SettingItem {
+                        title: "Smooth Scroll",
+                        description: "Whether to animate scrolling with a smooth easing effect.",
+                        field: Box::new(SettingField {
+                            json_path: Some("smooth_scroll.enabled"),
+                            pick: |settings_content| {
+                                settings_content.editor.smooth_scroll.as_ref().and_then(|smooth_scroll| smooth_scroll.enabled.as_ref())
+                            },
+                            write: |settings_content, value| {
+                                settings_content.editor.smooth_scroll.get_or_insert_default().enabled = value;
+                            },
+                        }),
+                        metadata: None,
+                        files: USER,
+                    }),
+                    SettingsPageItem::SettingItem(SettingItem {
+                        title: "Scroll Animation Duration",
+                        description: "Duration of scroll animation",
+                        field: Box::new(SettingField {
+                            json_path: Some("smooth_scroll.duration"),
+                            pick: |settings_content| {
+                                settings_content.editor.smooth_scroll.as_ref().and_then(|smooth_scroll| smooth_scroll.duration.as_ref())
+                            },
+                            write: |settings_content, value| {
+                                settings_content.editor.smooth_scroll.get_or_insert_default().duration = value;
+                            },
+                        }),
+                        metadata: None,
+                        files: USER,
+                    }),
+
                     SettingsPageItem::SectionHeader("Signature Help"),
                     SettingsPageItem::SettingItem(SettingItem {
                         title: "Auto Signature Help",
@@ -2676,6 +2683,72 @@ pub(crate) fn settings_data(cx: &App) -> Vec<SettingsPage> {
             items: vec![
                 SettingsPageItem::SectionHeader("Status Bar"),
                 SettingsPageItem::SettingItem(SettingItem {
+                    title: "Show",
+                    description: "Display the status bar.",
+                    field: Box::new(SettingField {
+                        json_path: Some("status_bar.show"),
+                        pick: |settings_content| {
+                            settings_content
+                                .status_bar
+                                .as_ref()?
+                                .show
+                                .as_ref()
+                        },
+                        write: |settings_content, value| {
+                            settings_content
+                                .status_bar
+                                .get_or_insert_default()
+                                .show = value;
+                        },
+                    }),
+                    metadata: None,
+                    files: USER,
+                }),
+                SettingsPageItem::SettingItem(SettingItem {
+                    title: "Position",
+                    description: "Show the status bar at the bottom or top of the window.",
+                    field: Box::new(SettingField {
+                        json_path: Some("status_bar.position"),
+                        pick: |settings_content| {
+                            settings_content
+                                .status_bar
+                                .as_ref()?
+                                .position
+                                .as_ref()
+                        },
+                        write: |settings_content, value| {
+                            settings_content
+                                .status_bar
+                                .get_or_insert_default()
+                                .position = value;
+                        },
+                    }),
+                    metadata: None,
+                    files: USER,
+                }),
+                SettingsPageItem::SettingItem(SettingItem {
+                    title: "Active File",
+                    description: "Show the active file name in the status bar.",
+                    field: Box::new(SettingField {
+                        json_path: Some("status_bar.active_file"),
+                        pick: |settings_content| {
+                            settings_content
+                                .status_bar
+                                .as_ref()?
+                                .active_file
+                                .as_ref()
+                        },
+                        write: |settings_content, value| {
+                            settings_content
+                                .status_bar
+                                .get_or_insert_default()
+                                .active_file = value;
+                        },
+                    }),
+                    metadata: None,
+                    files: USER,
+                }),
+                SettingsPageItem::SettingItem(SettingItem {
                     title: "Project Panel Button",
                     description: "Show the project panel button in the status bar.",
                     field: Box::new(SettingField {
@@ -3348,6 +3421,21 @@ pub(crate) fn settings_data(cx: &App) -> Vec<SettingsPage> {
                         },
                         write: |settings_content, value| {
                             settings_content.workspace.window_decorations = value;
+                        },
+                    }),
+                    metadata: None,
+                    files: USER,
+                }),
+                SettingsPageItem::SettingItem(SettingItem {
+                    title: "Option as Alt",
+                    description: "(Mac only) which Option keys should the editor treat as alt. Needs restart to take effect.",
+                    field: Box::new(SettingField {
+                        json_path: Some("option_as_alt"),
+                        pick: |settings_content| {
+                            settings_content.workspace.option_as_alt.as_ref()
+                        },
+                        write: |settings_content, value| {
+                            settings_content.workspace.option_as_alt = value;
                         },
                     }),
                     metadata: None,
@@ -4333,69 +4421,6 @@ pub(crate) fn settings_data(cx: &App) -> Vec<SettingsPage> {
                         pick: |settings_content| settings_content.debugger.as_ref()?.dock.as_ref(),
                         write: |settings_content, value| {
                             settings_content.debugger.get_or_insert_default().dock = value;
-                        },
-                    }),
-                    metadata: None,
-                    files: USER,
-                }),
-                SettingsPageItem::SectionHeader("Notification Panel"),
-                SettingsPageItem::SettingItem(SettingItem {
-                    title: "Notification Panel Button",
-                    description: "Show the notification panel button in the status bar.",
-                    field: Box::new(SettingField {
-                        json_path: Some("notification_panel.button"),
-                        pick: |settings_content| {
-                            settings_content
-                                .notification_panel
-                                .as_ref()?
-                                .button
-                                .as_ref()
-                        },
-                        write: |settings_content, value| {
-                            settings_content
-                                .notification_panel
-                                .get_or_insert_default()
-                                .button = value;
-                        },
-                    }),
-                    metadata: None,
-                    files: USER,
-                }),
-                SettingsPageItem::SettingItem(SettingItem {
-                    title: "Notification Panel Dock",
-                    description: "Where to dock the notification panel.",
-                    field: Box::new(SettingField {
-                        json_path: Some("notification_panel.dock"),
-                        pick: |settings_content| {
-                            settings_content.notification_panel.as_ref()?.dock.as_ref()
-                        },
-                        write: |settings_content, value| {
-                            settings_content
-                                .notification_panel
-                                .get_or_insert_default()
-                                .dock = value;
-                        },
-                    }),
-                    metadata: None,
-                    files: USER,
-                }),
-                SettingsPageItem::SettingItem(SettingItem {
-                    title: "Notification Panel Default Width",
-                    description: "Default width of the notification panel in pixels.",
-                    field: Box::new(SettingField {
-                        json_path: Some("notification_panel.default_width"),
-                        pick: |settings_content| {
-                            settings_content
-                                .notification_panel
-                                .as_ref()?
-                                .default_width
-                                .as_ref()
-                        },
-                        write: |settings_content, value| {
-                            settings_content
-                                .notification_panel
-                                .get_or_insert_default()
-                                .default_width = value;
                         },
                     }),
                     metadata: None,
@@ -6218,6 +6243,19 @@ fn language_settings_data() -> Vec<SettingsPageItem> {
             metadata: None,
             files: USER,
         }),
+        SettingsPageItem::SettingItem(SettingItem {
+            title: "Supertab Mode",
+            description: "What the Supertab action should do when not completing.",
+            field: Box::new(SettingField {
+                json_path: Some("editor.supertab_fallback"),
+                pick: |settings_content| settings_content.editor.supertab_fallback.as_ref(),
+                write: |settings_content, value| {
+                    settings_content.editor.supertab_fallback = value;
+                },
+            }),
+            metadata: None,
+            files: USER,
+        }),
         SettingsPageItem::SectionHeader("Inlay Hints"),
         SettingsPageItem::SettingItem(SettingItem {
             title: "Enabled",
@@ -6601,22 +6639,6 @@ fn language_settings_data() -> Vec<SettingsPageItem> {
                     },
                     write: |settings_content, value| {
                         settings_content.image_viewer.get_or_insert_default().unit = value;
-
-                    },
-                }),
-                metadata: None,
-                files: USER,
-            }),
-            SettingsPageItem::SettingItem(SettingItem {
-                title: "Auto Replace Emoji Shortcode",
-                description: "Whether to automatically replace emoji shortcodes with emoji characters.",
-                field: Box::new(SettingField {
-                    json_path: Some("message_editor.auto_replace_emoji_shortcode"),
-                    pick: |settings_content| {
-                        settings_content.message_editor.as_ref().and_then(|message_editor| message_editor.auto_replace_emoji_shortcode.as_ref())
-                    },
-                    write: |settings_content, value| {
-                        settings_content.message_editor.get_or_insert_default().auto_replace_emoji_shortcode = value;
 
                     },
                 }),

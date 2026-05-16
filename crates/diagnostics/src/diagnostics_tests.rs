@@ -18,7 +18,7 @@ use project::{
     FakeFs,
     project_settings::{GoToDiagnosticSeverity, GoToDiagnosticSeverityFilter},
 };
-use rand::{Rng, rngs::StdRng, seq::IteratorRandom as _};
+use rand::{Rng, RngExt as _, rngs::StdRng, seq::IteratorRandom as _};
 use serde_json::json;
 use settings::SettingsStore;
 use std::{
@@ -34,7 +34,6 @@ fn init_logger() {
     zlog::init_test();
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_diagnostics(cx: &mut TestAppContext) {
     init_test(cx);
@@ -651,8 +650,8 @@ async fn test_diagnostics_multiple_servers(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
-#[gpui::test(iterations = 20)]
+// Too slow for my test runner
+#[gpui::test(iterations = 4)]
 async fn test_random_diagnostics_blocks(cx: &mut TestAppContext, mut rng: StdRng) {
     init_test(cx);
 
@@ -1425,7 +1424,6 @@ async fn go_to_diagnostic_with_severity(cx: &mut TestAppContext) {
     cx.assert_editor_state(indoc! {"error ˇwarning info hint"});
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_buffer_diagnostics(cx: &mut TestAppContext) {
     init_test(cx);
@@ -1592,7 +1590,6 @@ async fn test_buffer_diagnostics(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_buffer_diagnostics_without_warnings(cx: &mut TestAppContext) {
     init_test(cx);
@@ -1722,7 +1719,6 @@ async fn test_buffer_diagnostics_without_warnings(cx: &mut TestAppContext) {
     );
 }
 
-#[ignore]
 #[gpui::test]
 async fn test_buffer_diagnostics_multiple_servers(cx: &mut TestAppContext) {
     init_test(cx);
