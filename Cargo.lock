@@ -11771,7 +11771,6 @@ dependencies = [
 name = "tree-sitter-sequel"
 version = "0.3.11"
 source = "git+https://git.vulpecula.zone/tasiaiso/tree-sitter-sql?rev=fc049b50339d3cefecae76f2e4002a23b3cf834d#fc049b50339d3cefecae76f2e4002a23b3cf834d"
-checksum = "e9adc2c898ae49730e857d75be403da3f92bb81d8e37a2f918a08dd10de5ebb1"
 dependencies = [
  "cc",
  "tree-sitter-language",

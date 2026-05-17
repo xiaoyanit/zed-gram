@@ -2,7 +2,7 @@
 description = "What cannot be mended must be transcended."
 edition.workspace = true
 name = "gram"
-version.workspace = true
+version = "2.1.0"
 repository.workspace = true
 publish.workspace = true
 authors.workspace = true

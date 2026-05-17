@@ -37,23 +37,25 @@
           crane = crane.mkLib pkgs;
           rustToolchain = rustBin.fromRustupToolchainFile ./rust-toolchain.toml;
         };
-    in {
+    in
+    {
       packages = forAllSystems (pkgs: rec {
         default = mkGram pkgs;
         debug = default.override { profile = "dev"; };
       });
       devShells = forAllSystems (pkgs: {
         default = pkgs.callPackage ./nix/shell.nix {
-          gram-editor = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          gram-editor = self.packages.${pkgs.stdenv.hostPlatform.system}.debug;
         };
       });
       formatter = forAllSystems (pkgs: pkgs.nixfmt-rfc-style);
       overlays.default = final: _: {
         gram-editor = mkGram final;
       };
-    } // {
+    }
+    // {
       hydraJobs = {
-				gram-editor = self.packages.x86_64-linux.default;
+        gram-editor = self.packages.x86_64-linux.default;
       };
     };
 }
