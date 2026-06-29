@@ -1,4 +1,4 @@
-# Contributing to this project
+# Contributing
 
 The over-arching goal for now is to excise the Gram codebase of all the shady
 stuff so that only the good parts remain. First and foremost, that means
@@ -9,10 +9,10 @@ in the process. Thus, this is the plan for this project:
 
 - [x] Strip out the AI, the telemetry, the subscriptions, the auto installation.
 - [x] Make the automatic installation of language servers optional and prompt
-  the user before installing anything (letting them decline).
+      the user before installing anything (letting them decline).
 - [ ] Make everything that broke in the process work again.
 - [ ] Replace anything that was lost with better, open and respectful
-  alternatives.
+      alternatives.
 
 AI will never return. Some form of peer-to-peer collaboration support would
 be cool to have, though.
@@ -71,4 +71,3 @@ This is not a complete listing:
   that have been loaded.
 - [`worktree_store`](/crates/project/src/worktree_store.rs) contains information
   about all of the currently open worktrees.
-
