@@ -6,5 +6,5 @@ Clojure support is available through the [Clojure extension](https://github.com/
 - Language Server: [clojure-lsp/clojure-lsp](https://github.com/clojure-lsp/clojure-lsp)
 
 <!--
-TBD: Add some Clojure Docs
+TODO: Add some Clojure Docs
 -->

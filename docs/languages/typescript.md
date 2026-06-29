@@ -8,7 +8,7 @@ TypeScript and TSX support are available natively in Gram.
 - Debug Adapter: [vscode-js-debug](https://github.com/microsoft/vscode-js-debug)
 
 <!--
-TBD: Document the difference between Language servers
+TODO: Document the difference between Language servers
 -->
 
 ## Language servers
@@ -16,32 +16,32 @@ TBD: Document the difference between Language servers
 By default Gram uses [vtsls](https://github.com/yioneko/vtsls) for TypeScript, TSX, and JavaScript files.
 You can configure the use of [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server) per language in your settings file:
 
-```jsonc
+```json
 {
   "languages": {
     "TypeScript": {
-      "language_servers": ["typescript-language-server", "!vtsls", "..."],
+      "language_servers": ["typescript-language-server", "!vtsls", "..."]
     },
     "TSX": {
-      "language_servers": ["typescript-language-server", "!vtsls", "..."],
+      "language_servers": ["typescript-language-server", "!vtsls", "..."]
     },
     "JavaScript": {
-      "language_servers": ["typescript-language-server", "!vtsls", "..."],
-    },
-  },
+      "language_servers": ["typescript-language-server", "!vtsls", "..."]
+    }
+  }
 }
 ```
 
 Prettier will also be used for TypeScript files by default. To disable this:
 
-```jsonc
+```json
 {
   "languages": {
     "TypeScript": {
-      "prettier": { "allowed": false },
-    },
+      "prettier": { "allowed": false }
+    }
     //...
-  },
+  }
 }
 ```
 
@@ -49,7 +49,7 @@ Prettier will also be used for TypeScript files by default. To disable this:
 
 `vtsls` may run out of memory on very large projects. We default the limit to 8092 (8 GiB) vs. the default of 3072 but this may not be sufficient for you:
 
-```jsonc
+```json
 {
   "lsp": {
     "vtsls": {
@@ -57,10 +57,10 @@ Prettier will also be used for TypeScript files by default. To disable this:
         // For TypeScript:
         "typescript": { "tsserver": { "maxTsServerMemory": 16184 } },
         // For JavaScript:
-        "javascript": { "tsserver": { "maxTsServerMemory": 16184 } },
-      },
-    },
-  },
+        "javascript": { "tsserver": { "maxTsServerMemory": 16184 } }
+      }
+    }
+  }
 }
 ```
 
@@ -70,7 +70,7 @@ Gram sets the following initialization options to make the language server send 
 
 You can override these settings in your Gram `settings.jsonc` when using `typescript-language-server`:
 
-```jsonc
+```json
 {
   "lsp": {
     "typescript-language-server": {
@@ -83,11 +83,11 @@ You can override these settings in your Gram `settings.jsonc` when using `typesc
           "includeInlayVariableTypeHintsWhenTypeMatchesName": true,
           "includeInlayPropertyDeclarationTypeHints": true,
           "includeInlayFunctionLikeReturnTypeHints": true,
-          "includeInlayEnumMemberValueHints": true,
-        },
-      },
-    },
-  },
+          "includeInlayEnumMemberValueHints": true
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -95,7 +95,7 @@ See [typescript-language-server inlayhints documentation](https://github.com/typ
 
 When using `vtsls`:
 
-```jsonc
+```json
 {
   "lsp": {
     "vtsls": {
@@ -105,54 +105,54 @@ When using `vtsls`:
           "inlayHints": {
             "parameterNames": {
               "enabled": "all",
-              "suppressWhenArgumentMatchesName": false,
+              "suppressWhenArgumentMatchesName": false
             },
             "parameterTypes": {
-              "enabled": true,
+              "enabled": true
             },
             "variableTypes": {
               "enabled": true,
-              "suppressWhenTypeMatchesName": true,
+              "suppressWhenTypeMatchesName": true
             },
             "propertyDeclarationTypes": {
-              "enabled": true,
+              "enabled": true
             },
             "functionLikeReturnTypes": {
-              "enabled": true,
+              "enabled": true
             },
             "enumMemberValues": {
-              "enabled": true,
-            },
-          },
+              "enabled": true
+            }
+          }
         },
         // For TypeScript:
         "typescript": {
           "inlayHints": {
             "parameterNames": {
               "enabled": "all",
-              "suppressWhenArgumentMatchesName": false,
+              "suppressWhenArgumentMatchesName": false
             },
             "parameterTypes": {
-              "enabled": true,
+              "enabled": true
             },
             "variableTypes": {
               "enabled": true,
-              "suppressWhenTypeMatchesName": true,
+              "suppressWhenTypeMatchesName": true
             },
             "propertyDeclarationTypes": {
-              "enabled": true,
+              "enabled": true
             },
             "functionLikeReturnTypes": {
-              "enabled": true,
+              "enabled": true
             },
             "enumMemberValues": {
-              "enabled": true,
-            },
-          },
-        },
-      },
-    },
-  },
+              "enabled": true
+            }
+          }
+        }
+      }
+    }
+  }
 }
 ```
 

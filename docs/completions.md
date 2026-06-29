@@ -6,7 +6,7 @@
 
 When there is an appropriate language server available, Gram will provide completions of variable names, functions, and other symbols in the current file. You can disable these by adding the following to your Gram `settings.jsonc` file:
 
-```jsonc
+```json
 "show_completions_on_input": false
 ```
 

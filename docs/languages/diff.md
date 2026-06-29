@@ -10,7 +10,7 @@ Gram will not attempt to format diff files and has [`remove_trailing_whitespace_
 
 Gram will automatically recognize files with `patch` and `diff` extensions as Diff files. To recognize other extensions, add them to `file_types` in your Gram `settings.jsonc`:
 
-```jsonc
+```json
   "file_types": {
     "Diff": ["dif"]
   },

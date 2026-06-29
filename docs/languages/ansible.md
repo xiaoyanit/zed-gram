@@ -11,7 +11,7 @@ Support for Ansible in Gram is provided via a community-maintained [Ansible exte
 
 To avoid mishandling non-Ansible YAML files, the Ansible Language is not associated with any file extensions by default. To change this behavior you can add a `"file_types"` section to Gram settings inside your project (`.gram/settings.jsonc`) or your Gram user settings (`~/.config/gram/settings.jsonc`) to match your folder/naming conventions. For example:
 
-```jsonc
+```json
 "file_types": {
     "Ansible": [
       "**.ansible.yml",
@@ -50,7 +50,7 @@ If your inventory file is in the YAML format, you can either:
 
 - Or configure the yaml language server settings to set this schema for all your inventory files, that match your inventory pattern, under your Gram settings ([ref](./yaml.md)):
 
-```jsonc
+```json
 "lsp": {
     "yaml-language-server": {
       "settings": {
@@ -71,26 +71,26 @@ If your inventory file is in the YAML format, you can either:
 
 By default, the following default config is passed to the Ansible language server. It conveniently mirrors the defaults set by [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig/blob/03bc581e05e81d33808b42b2d7e76d70adb3b595/lua/lspconfig/configs/ansiblels.lua) for the Ansible language server:
 
-```jsonc
+```json
 {
   "ansible": {
     "ansible": {
-      "path": "ansible",
+      "path": "ansible"
     },
     "executionEnvironment": {
-      "enabled": false,
+      "enabled": false
     },
     "python": {
-      "interpreterPath": "python3",
+      "interpreterPath": "python3"
     },
     "validation": {
       "enabled": true,
       "lint": {
         "enabled": true,
-        "path": "ansible-lint",
-      },
-    },
-  },
+        "path": "ansible-lint"
+      }
+    }
+  }
 }
 ```
 
@@ -99,7 +99,7 @@ By default, the following default config is passed to the Ansible language serve
 
 When desired, any of the above default settings can be overridden under the `"lsp"` section of your Gram settings file. For example:
 
-```jsonc
+```json
 "lsp": {
   // Note, the Gram Ansible extension prefixes all settings with `ansible`
   // so instead of using `ansible.ansible.path` use `ansible.path`.

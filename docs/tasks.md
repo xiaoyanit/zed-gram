@@ -50,7 +50,7 @@ Gram supports ways to spawn (and rerun) commands using its integrated terminal t
     // * `none` — don't save any buffers (default)
     // * `all` — save all edited buffers
     // * `current` — save current buffer only
-    "save": "none",
+    "save": "none"
     // Represents the tags for inline runnable indicators, or spawning multiple tasks at once.
     // "tags": []
   }
@@ -94,10 +94,10 @@ These variables allow you to pull information from the current editor and use it
 
 To use a variable in a task, prefix it with a dollar sign (`$`):
 
-```jsonc
+```json
 {
   "label": "echo current file's path",
-  "command": "echo $GRAM_FILE",
+  "command": "echo $GRAM_FILE"
 }
 ```
 
@@ -111,29 +111,29 @@ When working with paths containing spaces or other special characters, please en
 
 For example, instead of this (which will fail if the path has a space):
 
-```jsonc
+```json
 {
   "label": "stat current file",
-  "command": "stat $GRAM_FILE",
+  "command": "stat $GRAM_FILE"
 }
 ```
 
 Provide the following:
 
-```jsonc
+```json
 {
   "label": "stat current file",
   "command": "stat",
-  "args": ["$GRAM_FILE"],
+  "args": ["$GRAM_FILE"]
 }
 ```
 
 Or explicitly include escaped quotes like so:
 
-```jsonc
+```json
 {
   "label": "stat current file",
-  "command": "stat \"$GRAM_FILE\"",
+  "command": "stat \"$GRAM_FILE\""
 }
 ```
 
@@ -142,19 +142,19 @@ Or explicitly include escaped quotes like so:
 Task definitions with variables which are not present at the moment the task list is determined are filtered out.
 For example, the following task will appear in the spawn modal only if there is a text selection:
 
-```jsonc
+```json
 {
   "label": "selected text",
-  "command": "echo \"$GRAM_SELECTED_TEXT\"",
+  "command": "echo \"$GRAM_SELECTED_TEXT\""
 }
 ```
 
 Set default values to such variables to have such tasks always displayed:
 
-```jsonc
+```json
 {
   "label": "selected text with default",
-  "command": "echo \"${GRAM_SELECTED_TEXT:no text selected}\"",
+  "command": "echo \"${GRAM_SELECTED_TEXT:no text selected}\""
 }
 ```
 
@@ -177,12 +177,12 @@ By default, tasks capture their variables into a context once, and this "resolve
 
 This can be controlled with the `"reevaluate_context"` argument to the task: setting it to `true` will force the task to be reevaluated before each run.
 
-```jsonc
+```json
 {
   "context": "Workspace",
   "bindings": {
-    "alt-t": ["task::Rerun", { "reevaluate_context": true }],
-  },
+    "alt-t": ["task::Rerun", { "reevaluate_context": true }]
+  }
 }
 ```
 
@@ -190,12 +190,12 @@ This can be controlled with the `"reevaluate_context"` argument to the task: set
 
 You can define your own keybindings for your tasks via an additional argument to `task::Spawn`. If you wanted to bind the aforementioned `echo current file's path` task to `alt-g`, you would add the following snippet in your [`keymap.json`](./key-bindings.md) file:
 
-```jsonc
+```json
 {
   "context": "Workspace",
   "bindings": {
-    "alt-g": ["task::Spawn", { "task_name": "echo current file's path" }],
-  },
+    "alt-g": ["task::Spawn", { "task_name": "echo current file's path" }]
+  }
 }
 ```
 
@@ -210,16 +210,16 @@ This could be useful for launching a terminal application that you want to use i
 }
 ```
 
-```jsonc
+```json
 // In keymap.jsonc
 {
   "context": "Workspace",
   "bindings": {
     "alt-g": [
       "task::Spawn",
-      { "task_name": "start lazygit", "reveal_target": "center" },
-    ],
-  },
+      { "task_name": "start lazygit", "reveal_target": "center" }
+    ]
+  }
 }
 ```
 
@@ -233,11 +233,11 @@ Gram supports overriding the default action for inline runnable indicators via w
 
 To tag a task, add the runnable tag name to the `tags` field on the task template:
 
-```jsonc
+```json
 {
   "label": "echo current file's path",
   "command": "echo $GRAM_FILE",
-  "tags": ["rust-test"],
+  "tags": ["rust-test"]
 }
 ```
 

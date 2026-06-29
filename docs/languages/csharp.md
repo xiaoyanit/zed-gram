@@ -11,15 +11,15 @@ C# support is available through the [C# extension](https://github.com/zed-extens
 
 The `OmniSharp` binary can be configured in a Gram settings file with:
 
-```jsonc
+```json
 {
   "lsp": {
     "omnisharp": {
       "binary": {
         "path": "/path/to/OmniSharp",
-        "arguments": ["optional", "additional", "args", "-lsp"],
-      },
-    },
-  },
+        "arguments": ["optional", "additional", "args", "-lsp"]
+      }
+    }
+  }
 }
 ```

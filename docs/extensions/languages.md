@@ -30,7 +30,7 @@ line_comments = ["# "]
 - `debuggers` is an array of strings that are used to identify debuggers in the language. When launching a debugger's `New Process Modal`, Gram will order available debuggers by the order of entries in this array.
 
 <!--
-TBD: Document `language_name/config.toml` keys
+TODO: Document `language_name/config.toml` keys
 
 - autoclose_before
 - brackets (start, end, close, newline, not_in: ["comment", "string"])
@@ -348,7 +348,7 @@ The `@run` capture specifies where the run button should appear in the editor. O
 | @script | Also captures the script name (for different purposes) |
 
 <!--
-TBD: `#set! tag`
+TODO: `#set! tag`
 -->
 
 ## Language Servers

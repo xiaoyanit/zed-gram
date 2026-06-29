@@ -7,6 +7,6 @@ Report issues to: [https://github.com/JuliaEditorSupport/zed-julia/issues](https
 - Language Server: [julia-vscode/LanguageServer.jl](https://github.com/julia-vscode/LanguageServer.jl)
 
 <!--
-TBD: Document Julia Installation
-TBD: Julia REPL Setup instructions
+TODO: Document Julia Installation
+TODO: Julia REPL Setup instructions
 -->

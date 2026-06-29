@@ -21,7 +21,7 @@ The Elixir extension offers language server support for `expert`, `elixir-ls`, `
 
 To switch to `expert`, add the following to your `settings.jsonc`:
 
-```jsonc
+```json
   "languages": {
     "Elixir": {
       "language_servers": ["expert", "!elixir-ls", "!next-ls", "!lexical", "..."]
@@ -36,7 +36,7 @@ To switch to `expert`, add the following to your `settings.jsonc`:
 
 To switch to `next-ls`, add the following to your `settings.jsonc`:
 
-```jsonc
+```json
   "languages": {
     "Elixir": {
       "language_servers": ["next-ls", "!expert", "!elixir-ls", "!lexical", "..."]
@@ -51,7 +51,7 @@ To switch to `next-ls`, add the following to your `settings.jsonc`:
 
 To switch to `lexical`, add the following to your `settings.jsonc`:
 
-```jsonc
+```json
   "languages": {
     "Elixir": {
       "language_servers": ["lexical", "!expert", "!elixir-ls", "!next-ls", "..."]
@@ -84,7 +84,7 @@ brew install elixir-ls
 
 If you prefer to format your code with [Mix](https://hexdocs.pm/mix/Mix.html), use the following snippet in your `settings.jsonc` file to configure it as an external formatter. Formatting will occur on file save.
 
-```jsonc
+```json
 {
   "languages": {
     "Elixir": {
@@ -92,11 +92,11 @@ If you prefer to format your code with [Mix](https://hexdocs.pm/mix/Mix.html), u
       "formatter": {
         "external": {
           "command": "mix",
-          "arguments": ["format", "--stdin-filename", "{buffer_path}", "-"],
-        },
-      },
-    },
-  },
+          "arguments": ["format", "--stdin-filename", "{buffer_path}", "-"]
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -106,7 +106,7 @@ You can pass additional elixir-ls workspace configuration options via lsp settin
 
 The following example disables dialyzer:
 
-```jsonc
+```json
   "lsp": {
     "elixir-ls": {
       "settings": {

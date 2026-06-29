@@ -11,14 +11,14 @@ Workspace configuration options can be passed to the language server via the `ls
 
 The following example enables support for resolving [tanka](https://tanka.dev) import paths in `jsonnet-language-server`:
 
-```jsonc
+```json
 {
   "lsp": {
     "jsonnet-language-server": {
       "settings": {
-        "resolve_paths_with_tanka": true,
-      },
-    },
-  },
+        "resolve_paths_with_tanka": true
+      }
+    }
+  }
 }
 ```

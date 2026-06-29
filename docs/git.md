@@ -137,15 +137,15 @@ Gram currently supports links to the hosted versions of
 
 For self-hosted GitHub, GitLab, or Bitbucket instances, add them to the `git_hosting_providers` setting so commit hashes and permalinks resolve to your domain:
 
-```jsonc
+```json
 {
   "git_hosting_providers": [
     {
       "provider": "gitlab",
       "name": "Corp GitLab",
-      "base_url": "https://git.example.corp",
-    },
-  ],
+      "base_url": "https://git.example.corp"
+    }
+  ]
 }
 ```
 

@@ -28,7 +28,7 @@ custom configurations are defined in the `settings.jsonc` file under the
 
 Here's an example of language-specific settings:
 
-```jsonc
+```json
 "languages": {
   "Python": {
     "tab_size": 4,
@@ -66,7 +66,7 @@ Gram automatically detects file types based on their extensions, but you can cus
 
 To set up custom file associations, use the [`file_types`](./configuring-gram.md#file-types) setting in your `settings.jsonc`:
 
-```jsonc
+```json
 "file_types": {
   "C++": ["c"],
   "TOML": ["MyLockFile"],
@@ -124,7 +124,7 @@ which language servers are used and in what order.
 
 Specify preferences using the `language_servers` setting:
 
-```jsonc
+```json
   "languages": {
     "PHP": {
       "language_servers": ["intelephense", "!phpactor", "!phptools", "..."]
@@ -156,7 +156,7 @@ those that do, you can specify the toolchain from a toolchain picker (via
 Custom configuration options for language servers are configured using the `lsp`
 section of `settings.jsonc`:
 
-```jsonc
+```json
   "lsp": {
     "rust-analyzer": {
       "initialization_options": {
@@ -185,7 +185,7 @@ Suppose you want to configure the following settings for TypeScript:
 
 Here's how you would structure these settings in `settings.jsonc`:
 
-```jsonc
+```json
 "lsp": {
   "typescript-language-server": {
     "initialization_options": {
@@ -215,7 +215,7 @@ be restarted for changes to be applied.
 
 For example, rust-analyzer and clangd are configured this way.
 
-```jsonc
+```json
   "lsp": {
     "rust-analyzer": {
       "initialization_options": {
@@ -229,7 +229,7 @@ For example, rust-analyzer and clangd are configured this way.
 
 Most language servers use settings that can be updated without restarting.
 
-```jsonc
+```json
 "lsp": {
   "tailwindcss-language-server": {
     "settings": {
@@ -248,7 +248,7 @@ TODO: This should be opt in.
 
 If you wish to specify an explicit alternate binary you can specify that in settings:
 
-```jsonc
+```json
   "lsp": {
     "rust-analyzer": {
       "binary": {
@@ -268,7 +268,7 @@ If you wish to specify an explicit alternate binary you can specify that in sett
 
 You can toggle language server support globally or per-language:
 
-```jsonc
+```json
   "languages": {
     "Markdown": {
       "enable_language_server": false
@@ -289,7 +289,7 @@ Gram supports both built-in and external formatters. See
 [`formatter`](./configuring-gram.md#formatter) docs for more.
 Configure formatters globally or per-language in `settings.jsonc`:
 
-```jsonc
+```json
 "languages": {
   "JavaScript": {
     "formatter": {
@@ -311,7 +311,7 @@ This example uses Prettier for JavaScript and the language server's formatter fo
 
 To disable formatting for a specific language:
 
-```jsonc
+```json
 "languages": {
   "Markdown": {
     "format_on_save": "off"
@@ -325,7 +325,7 @@ Linting is typically handled by language servers.
 
 Many language servers allow you to configure linting rules:
 
-```jsonc
+```json
 "lsp": {
   "eslint": {
     "settings": {
@@ -341,7 +341,7 @@ This configuration sets up ESLint to organize imports on save for JavaScript fil
 
 To run linter fixes automatically on save:
 
-```jsonc
+```json
 "languages": {
   "JavaScript": {
     "formatter": {
@@ -356,7 +356,7 @@ To run linter fixes automatically on save:
 Here's an example that uses Prettier for formatting and ESLint for linting
 JavaScript files automatically on save:
 
-```jsonc
+```json
 "languages": {
   "JavaScript": {
     "formatter": [
@@ -391,7 +391,7 @@ Gram uses Tree-sitter grammars for syntax highlighting. Override the default hig
 
 This example makes comments italic and changes the color of strings:
 
-```jsonc
+```json
 "theme_overrides": {
   "One Dark": {
     "syntax": {
@@ -413,7 +413,7 @@ To change the editor theme:
 1. Use the theme selector ({#kb theme_selector::Toggle})
 2. Or set it in `settings.jsonc`:
 
-```jsonc
+```json
 "theme": {
   "mode": "dark",
   "dark": "One Dark",
@@ -436,7 +436,7 @@ To create your own theme extension, refer to the [Developing Theme Extensions](.
 
 Inlay hints provide additional information inline in code, such as parameter names or inferred types. Configure inlay hints in `settings.jsonc`:
 
-```jsonc
+```json
 "inlay_hints": {
   "enabled": true,
   "show_type_hints": true,

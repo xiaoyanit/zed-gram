@@ -56,8 +56,8 @@ gram::InstallExtensionFromUrl} action) and enter the git url for the extension.
 You should see the extension begin to install in the status bar.
 
 > **Note:** The editor must be able to authenticate the git URL, but does not
-support SSH authentication. Using a public URL such as an `http(s)` git URL is
-recommended. Check the logs to debug ({#action gram::OpenLog}).
+> support SSH authentication. Using a public URL such as an `http(s)` git URL is
+> recommended. Check the logs to debug ({#action gram::OpenLog}).
 
 ## Installation Location
 

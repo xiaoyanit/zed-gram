@@ -35,16 +35,16 @@ For the majority of users, Java support should work out of the box.
 
 Here is a common `settings.jsonc` including the above mentioned configurations:
 
-```jsonc
+```json
 {
   "lsp": {
     "jdtls": {
       "settings": {
         "java_home": "/path/to/your/JDK21+",
-        "lombok_support": true,
-      },
-    },
-  },
+        "lombok_support": true
+      }
+    }
+  }
 }
 ```
 
@@ -54,7 +54,7 @@ Debug support is enabled via our [Fork of Java Debug](https://github.com/zed-ind
 
 To get started with Java, click the `edit debug.jsonc` button in the Debug menu, and replace the contents of the file with the following:
 
-```jsonc
+```json
 [
   {
     "adapter": "Java",
@@ -66,8 +66,8 @@ To get started with Java, click the `edit debug.jsonc` button in the Debug menu,
     // this effectively sets a breakpoint at your program entry:
     "stopOnEntry": true,
     // the working directory for the debug process
-    "cwd": "$GRAM_WORKTREE_ROOT",
-  },
+    "cwd": "$GRAM_WORKTREE_ROOT"
+  }
 ]
 ```
 
@@ -83,7 +83,7 @@ There is a fairly straightforward fix that you can apply to make it work on Wind
 
 JDTLS provides many configuration options that can be passed via the `initialize` LSP-request. The extension will pass the JSON-object from `lsp.jdtls.settings.initialization_options` in your settings on to JDTLS. Please refer to the [JDTLS Configuration Wiki Page](https://github.com/eclipse-jdtls/eclipse.jdt.ls/wiki/Running-the-JAVA-LS-server-from-the-command-line#initialize-request) for the available options and values. Below is an example `settings.jsonc` that would pass on the example configuration from the above wiki page to JDTLS:
 
-```jsonc
+```json
 {
   "lsp": {
     "jdtls": {
@@ -98,48 +98,48 @@ JDTLS provides many configuration options that can be passed via the `initialize
               "home": "/usr/local/jdk-9.0.1",
               "errors": {
                 "incompleteClasspath": {
-                  "severity": "warning",
-                },
+                  "severity": "warning"
+                }
               },
               "configuration": {
                 "updateBuildConfiguration": "interactive",
                 "maven": {
-                  "userSettings": null,
-                },
+                  "userSettings": null
+                }
               },
               "import": {
                 "gradle": {
-                  "enabled": true,
+                  "enabled": true
                 },
                 "maven": {
-                  "enabled": true,
+                  "enabled": true
                 },
                 "exclusions": [
                   "**/node_modules/**",
                   "**/.metadata/**",
                   "**/archetype-resources/**",
                   "**/META-INF/maven/**",
-                  "/**/test/**",
-                ],
+                  "/**/test/**"
+                ]
               },
               "referencesCodeLens": {
-                "enabled": false,
+                "enabled": false
               },
               "signatureHelp": {
-                "enabled": false,
+                "enabled": false
               },
               "implementationCodeLens": "all",
               "format": {
-                "enabled": true,
+                "enabled": true
               },
               "saveActions": {
-                "organizeImports": false,
+                "organizeImports": false
               },
               "contentProvider": {
-                "preferred": null,
+                "preferred": null
               },
               "autobuild": {
-                "enabled": false,
+                "enabled": false
               },
               "completion": {
                 "favoriteStaticMembers": [
@@ -148,16 +148,16 @@ JDTLS provides many configuration options that can be passed via the `initialize
                   "org.junit.jupiter.api.Assertions.*",
                   "org.junit.jupiter.api.Assumptions.*",
                   "org.junit.jupiter.api.DynamicContainer.*",
-                  "org.junit.jupiter.api.DynamicTest.*",
+                  "org.junit.jupiter.api.DynamicTest.*"
                 ],
-                "importOrder": ["java", "javax", "com", "org"],
-              },
-            },
-          },
-        },
-      },
-    },
-  },
+                "importOrder": ["java", "javax", "com", "org"]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }
 ```
 

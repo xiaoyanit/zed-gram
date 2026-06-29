@@ -94,7 +94,7 @@ ark --install
 - Install the R Extension for Gram (search for `R` in Gram Extensions)
 
 <!--
-TBD: Improve R REPL (Ark Kernel) instructions
+TODO: Improve R REPL (Ark Kernel) instructions
 -->
 
 ### TypeScript: Deno {#typescript-deno}
@@ -106,7 +106,7 @@ deno jupyter --install
 ```
 
 <!--
-TBD: Improve R REPL (Ark Kernel) instructions
+TODO: Improve R REPL (Ark Kernel) instructions
 -->
 
 ### Julia
@@ -115,7 +115,7 @@ TBD: Improve R REPL (Ark Kernel) instructions
 - Install the Julia Extension for Gram (search for `Julia` in Gram Extensions)
 
 <!--
-TBD: Improve Julia REPL instructions
+TODO: Improve Julia REPL instructions
 -->
 
 ### Scala
@@ -132,16 +132,16 @@ TBD: Improve Julia REPL instructions
 Gram automatically detects the available kernels on your system. If you need to configure a different default kernel for a
 language, you can assign a kernel for any supported language in your `settings.json`.
 
-```jsonc
+```json
 {
   "jupyter": {
     "kernel_selections": {
       "python": "conda-env",
       "typescript": "deno",
       "javascript": "deno",
-      "r": "ark",
-    },
-  },
+      "r": "ark"
+    }
+  }
 }
 ```
 

@@ -58,26 +58,26 @@ Ensure that you have installed both the [ocsmit/zed-r](https://github.com/ocsmit
 
 Enable Air in your `settings.json`:
 
-```jsonc
+```json
 {
   "languages": {
     "R": {
-      "language_servers": ["air"],
-    },
-  },
+      "language_servers": ["air"]
+    }
+  }
 }
 ```
 
 If you use the `"r_language_server"` from `REditorSupport/languageserver`, but would still like to use Air for formatting, use the following configuration:
 
-```jsonc
+```json
 {
   "languages": {
     "R": {
       "language_servers": ["air", "r_language_server"],
-      "use_on_type_format": false,
-    },
-  },
+      "use_on_type_format": false
+    }
+  }
 }
 ```
 
@@ -102,7 +102,7 @@ For more details, refer to the Air documentation about [configuration](https://p
 `REditorSupport/languageserver` bundles support for [r-lib/styler](https://github.com/r-lib/styler) as a formatter. See [Customizing Styler](https://cran.r-project.org/web/packages/styler/vignettes/customizing_styler.html) for more information on how to customize its behavior.
 
 <!--
-TBD: Get this working
+TODO: Get this working
 
 ### REditorSupport/languageserver Configuration
 
@@ -110,7 +110,7 @@ You can configure the [R languageserver settings](https://github.com/REditorSupp
 
 For example to disable Lintr linting and suppress code snippet suggestions (both enabled by default):
 
-```jsonc
+```json
 {
   "lsp": {
     "r_language_server": {
@@ -130,7 +130,7 @@ For example to disable Lintr linting and suppress code snippet suggestions (both
 -->
 
 <!--
-TBD: R REPL Docs
+TODO: R REPL Docs
 
 ## REPL
 

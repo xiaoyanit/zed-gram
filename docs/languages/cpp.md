@@ -13,44 +13,44 @@ By default, Gram will try to find a `clangd` in your `$PATH` and try to use that
 
 If you want to install a pre-release `clangd` version instead you can instruct Gram to do so by setting `pre_release` to `true` in your `settings.jsonc`:
 
-```jsonc
+```json
 {
   "lsp": {
     "clangd": {
       "fetch": {
-        "pre_release": true,
-      },
-    },
-  },
+        "pre_release": true
+      }
+    }
+  }
 }
 ```
 
 If you want to disable Gram looking for a `clangd` binary, you can set `ignore_system_version` to `true` in your `settings.jsonc`:
 
-```jsonc
+```json
 {
   "lsp": {
     "clangd": {
       "binary": {
-        "ignore_system_version": true,
-      },
-    },
-  },
+        "ignore_system_version": true
+      }
+    }
+  }
 }
 ```
 
 If you want to use a binary in a custom location, you can specify a `path` and optional `arguments`:
 
-```jsonc
+```json
 {
   "lsp": {
     "clangd": {
       "binary": {
         "path": "/path/to/clangd",
-        "arguments": [],
-      },
-    },
-  },
+        "arguments": []
+      }
+    }
+  }
 }
 ```
 
@@ -60,16 +60,16 @@ This `"path"` has to be an absolute path.
 
 You can pass any number of arguments to clangd. To see a full set of available options, run `clangd --help` from the command line. For example with `--function-arg-placeholders=0` completions contain only parentheses for function calls, while the default (`--function-arg-placeholders=1`) completions also contain placeholders for method parameters.
 
-```jsonc
+```json
 {
   "lsp": {
     "clangd": {
       "binary": {
         "path": "/path/to/clangd",
-        "arguments": ["--function-arg-placeholders=0"],
-      },
-    },
-  },
+        "arguments": ["--function-arg-placeholders=0"]
+      }
+    }
+  }
 }
 ```
 
@@ -94,7 +94,7 @@ See [Clang-Format Style Options](https://clang.llvm.org/docs/ClangFormatStyleOpt
 
 You can trigger formatting via {#kb editor::Format} or the `editor: format` action from the command palette or by adding `format_on_save` to your Gram settings:
 
-```jsonc
+```json
   "languages": {
     "C++": {
       "format_on_save": "on",
@@ -173,11 +173,11 @@ Allows switching between corresponding C++ source files (e.g., `.cpp`) and heade
 by running the command {#action editor::SwitchSourceHeader} from the command palette or by setting
 a keybinding for the `editor::SwitchSourceHeader` action.
 
-```jsonc
+```json
 {
   "context": "Editor",
   "bindings": {
-    "alt-enter": "editor::SwitchSourceHeader",
-  },
+    "alt-enter": "editor::SwitchSourceHeader"
+  }
 }
 ```

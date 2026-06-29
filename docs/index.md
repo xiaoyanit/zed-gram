@@ -105,7 +105,6 @@ read the [Mission Statement](./mission.md).
 - [Theme Extensions](./extensions/themes.md)
 - [Icon Theme Extensions](./extensions/icon-themes.md)
 
-
 ## Integrations and related tools
 
 There are some related projects mostly around making Gram available in various
@@ -172,4 +171,3 @@ The Zed code base contains a lot of AI-generated code. It doesn't need a single
 line more.
 
 [zig-coc]: https://ziglang.org/code-of-conduct/
-

@@ -20,19 +20,19 @@ under `class Configuration` and initialization_options under `class Initializati
 The following example changes the JVM target from `default` (which is 1.8) to
 `17`:
 
-```jsonc
+```json
 {
   "lsp": {
     "kotlin-language-server": {
       "settings": {
         "compiler": {
           "jvm": {
-            "target": "17",
-          },
-        },
-      },
-    },
-  },
+            "target": "17"
+          }
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -40,16 +40,16 @@ The following example changes the JVM target from `default` (which is 1.8) to
 
 To use a specific java installation, just specify the `JAVA_HOME` environment variable with:
 
-```jsonc
+```json
 {
   "lsp": {
     "kotlin-language-server": {
       "binary": {
         "env": {
-          "JAVA_HOME": "/Users/whatever/Applications/Work/Android Studio.app/Contents/jbr/Contents/Home",
-        },
-      },
-    },
-  },
+          "JAVA_HOME": "/Users/whatever/Applications/Work/Android Studio.app/Contents/jbr/Contents/Home"
+        }
+      }
+    }
+  }
 }
 ```

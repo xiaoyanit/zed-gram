@@ -80,14 +80,12 @@ If your issue persists after regenerating the database, please file an issue.
 
 If you're experiencing language-server related issues, such as stale diagnostics or issues jumping to definitions, restarting the language server via {#action editor::RestartLanguageServer} from the command palette will often resolve the issue.
 
-
 ## Licenses and cargo-about
 
 License information for third party dependencies must be correctly provided for CI to pass.
 
 [`cargo-about`](https://github.com/EmbarkStudios/cargo-about) is used to
 automatically comply with open source licenses.
-
 
 - Is it showing a `no license specified` error for a crate you've created? If
   so, add `publish = false` under `[package]` in your crate's Cargo.toml.
@@ -115,11 +113,11 @@ To use the poll watcher, set the `file_watcher` option in the Worktree settings.
 
 For example:
 
-```jsonc
+```json
 {
   "file_watcher": {
-    "mode": "poll",  // "native" | "poll"
-    "poll_interval_ms": 2000  // 500-30000ms
+    "mode": "poll", // "native" | "poll"
+    "poll_interval_ms": 2000 // 500-30000ms
   }
 }
 ```

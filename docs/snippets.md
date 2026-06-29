@@ -6,7 +6,7 @@ The snippets are located in `~/.config/gram/snippets` directory to which you can
 
 ## Example configuration
 
-```jsonc
+```json
 {
   // Each snippet must have a name and body, but the prefix and description are optional.
   // The prefix is used to trigger the snippet, but when omitted then the name is used.
@@ -16,8 +16,8 @@ The snippets are located in `~/.config/gram/snippets` directory to which you can
   "Log to console": {
     "prefix": "log",
     "body": ["console.info(\"Hello, ${1:World}!\")", "$0"],
-    "description": "Logs to console",
-  },
+    "description": "Logs to console"
+  }
 }
 ```
 
@@ -44,15 +44,15 @@ The `feature_paths` option in `simple-completion-language-server` is disabled by
 
 If you want to enable it you can add the following to your `settings.json`:
 
-```jsonc
+```json
 {
   "lsp": {
     "snippet-completion-server": {
       "settings": {
-        "feature_paths": true,
-      },
-    },
-  },
+        "feature_paths": true
+      }
+    }
+  }
 }
 ```
 

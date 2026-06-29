@@ -31,9 +31,9 @@ Later, vim mode can be toggled on or off at any time using the command {#action 
 
 > **Note**: This command toggles the following property in `settings.json`:
 >
-> ```jsonc
+> ```json
 > {
->   "vim_mode": true,
+>   "vim_mode": true
 > }
 > ```
 
@@ -210,7 +210,7 @@ These text objects implement the behavior of the [mini.ai](https://github.com/ec
 
 To use these text objects, you need to add bindings to your keymap. Here's an example configuration that makes them available when using text object operators (`i` and `a`) or change-surrounds (`cs`):
 
-```jsonc
+```json
 {
   "context": "vim_operator == a || vim_operator == i || vim_operator == cs",
   "bindings": {
@@ -220,8 +220,8 @@ To use these text objects, you need to add bindings to your keymap. Here's an ex
 
     // mini.ai plugin behavior
     "Q": "vim::MiniQuotes",
-    "B": "vim::MiniBrackets",
-  },
+    "B": "vim::MiniBrackets"
+  }
 }
 ```
 
@@ -364,24 +364,24 @@ In this section, we'll learn how to customize the key bindings of Gram's vim mod
 
 Gram's key bindings are evaluated only when the `"context"` property matches your location in the editor. For example, if you add key bindings to the `"Editor"` context, they will only work when you're editing a file. If you add key bindings to the `"Workspace"` context, they will work everywhere in Gram. Here's an example of a key binding that saves when you're editing a file:
 
-```jsonc
+```json
 {
   "context": "Editor",
   "bindings": {
-    "ctrl-s": "file::Save",
-  },
+    "ctrl-s": "file::Save"
+  }
 }
 ```
 
 Contexts are nested, so when you're editing a file, the context is the `"Editor"` context, which is inside the `"Pane"` context, which is inside the `"Workspace"` context. That's why any key bindings you add to the `"Workspace"` context will work when you're editing a file. Here's an example:
 
-```jsonc
+```json
 // This key binding will work when you're editing a file. It comes built into Gram by default as the workspace: save command.
 {
   "context": "Workspace",
   "bindings": {
-    "ctrl-s": "workspace::Save",
-  },
+    "ctrl-s": "workspace::Save"
+  }
 }
 ```
 
@@ -406,25 +406,25 @@ Vim mode adds several contexts to the `"Editor"` context:
 
 Here's a template with useful vim mode contexts to help you customize your vim mode key bindings. You can copy it and integrate it into your user keymap.
 
-```jsonc
+```json
 [
   {
     "context": "VimControl && !menu",
     "bindings": {
       // Put key bindings here if you want them to work in normal & visual mode.
-    },
+    }
   },
   {
     "context": "vim_mode == normal && !menu",
     "bindings": {
       // "shift-y": ["workspace::SendKeystrokes", "y $"] // Use neovim's yank behavior: yank to end of line.
-    },
+    }
   },
   {
     "context": "vim_mode == insert",
     "bindings": {
       // "j k": "vim::NormalBefore" // In insert mode, make jk escape to normal mode.
-    },
+    }
   },
   {
     "context": "EmptyPane",
@@ -432,8 +432,8 @@ Here's a template with useful vim mode contexts to help you customize your vim m
       // Put key bindings here (in addition to the context above) if you want them to
       // work when no editor exists.
       // "space f": "file_finder::Toggle"
-    },
-  },
+    }
+  }
 ]
 ```
 
@@ -445,30 +445,30 @@ By default, you can navigate between the different files open in the editor with
 
 But you cannot use the same shortcuts to move between all the editor docks (the terminal, project panel, ...). If you want to use the same shortcuts to navigate to the docks, you can add the following key bindings to your user keymap.
 
-```jsonc
+```json
 {
   "context": "Dock",
   "bindings": {
     "ctrl-w h": "workspace::ActivatePaneLeft",
     "ctrl-w l": "workspace::ActivatePaneRight",
     "ctrl-w k": "workspace::ActivatePaneUp",
-    "ctrl-w j": "workspace::ActivatePaneDown",
+    "ctrl-w j": "workspace::ActivatePaneDown"
     // ... or other keybindings
-  },
+  }
 }
 ```
 
 Subword motion, which allows you to navigate and select individual words in `camelCase` or `snake_case`, is not enabled by default. To enable it, add these bindings to your keymap.
 
-```jsonc
+```json
 {
   "context": "VimControl && !menu && vim_mode != operator",
   "bindings": {
     "w": "vim::NextSubwordStart",
     "b": "vim::PreviousSubwordStart",
     "e": "vim::NextSubwordEnd",
-    "g e": "vim::PreviousSubwordEnd",
-  },
+    "g e": "vim::PreviousSubwordEnd"
+  }
 }
 ```
 
@@ -477,18 +477,18 @@ Subword motion, which allows you to navigate and select individual words in `cam
 
 Vim mode comes with shortcuts to surround the selection in normal mode (`ys`), but it doesn't have a shortcut to add surrounds in visual mode. By default, `shift-s` substitutes the selection (erases the text and enters insert mode). To use `shift-s` to add surrounds in visual mode, you can add the following object to your keymap.
 
-```jsonc
+```json
 {
   "context": "vim_mode == visual",
   "bindings": {
-    "shift-s": "vim::PushAddSurrounds",
-  },
+    "shift-s": "vim::PushAddSurrounds"
+  }
 }
 ```
 
 In non-modal text editors, cursor navigation typically wraps when moving past line ends. Gram, however, handles this behavior exactly like Vim by default: the cursor stops at line boundaries. If you prefer your cursor to wrap between lines, override these keybindings:
 
-```jsonc
+```json
 // In VimScript, this would look like this:
 // set whichwrap+=<,>,[,],h,l
 {
@@ -497,31 +497,31 @@ In non-modal text editors, cursor navigation typically wraps when moving past li
     "left": "vim::WrappingLeft",
     "right": "vim::WrappingRight",
     "h": "vim::WrappingLeft",
-    "l": "vim::WrappingRight",
-  },
+    "l": "vim::WrappingRight"
+  }
 }
 ```
 
 The [Sneak motion](https://github.com/justinmk/vim-sneak) feature allows for quick navigation to any two-character sequence in your text. You can enable it by adding the following keybindings to your keymap. By default, the `s` key is mapped to `vim::Substitute`. Adding these bindings will override that behavior, so ensure this change aligns with your workflow preferences.
 
-```jsonc
+```json
 {
   "context": "vim_mode == normal || vim_mode == visual",
   "bindings": {
     "s": "vim::PushSneak",
-    "shift-s": "vim::PushSneakBackward",
-  },
+    "shift-s": "vim::PushSneakBackward"
+  }
 }
 ```
 
 The [vim-exchange](https://github.com/tommcdo/vim-exchange) feature does not have a default binding for visual mode, as the `shift-x` binding conflicts with the default `shift-x` binding for visual mode (`vim::VisualDeleteLine`). To assign the default vim-exchange binding, add the following keybinding to your keymap:
 
-```jsonc
+```json
 {
   "context": "vim_mode == visual",
   "bindings": {
-    "shift-x": "vim::Exchange",
-  },
+    "shift-x": "vim::Exchange"
+  }
 }
 ```
 
@@ -529,7 +529,7 @@ The [vim-exchange](https://github.com/tommcdo/vim-exchange) feature does not hav
 
 If you're using vim mode on Linux or Windows, you may find it overrides keybindings you can't live without: `ctrl+v` to paste, `ctrl+f` to search, etc. You can restore them by copying this data into your keymap:
 
-```jsonc
+```json
 {
   "context": "Editor && !menu",
   "bindings": {
@@ -562,19 +562,19 @@ You can change the following settings to modify vim mode's behavior:
 
 Here's an example of adding a digraph for the zombie emoji. This allows you to type `ctrl-k f z` to insert a zombie emoji. You can add as many digraphs as you like.
 
-```jsonc
+```json
 {
   "vim": {
     "custom_digraphs": {
-      "fz": "🧟‍♀️",
-    },
-  },
+      "fz": "🧟‍♀️"
+    }
+  }
 }
 ```
 
 Here's an example of these settings changed:
 
-```jsonc
+```json
 {
   "vim": {
     "default_mode": "insert",
@@ -583,9 +583,9 @@ Here's an example of these settings changed:
     "relative_line_numbers": "enabled",
     "highlight_on_yank_duration": 50,
     "custom_digraphs": {
-      "fz": "🧟‍♀️",
-    },
-  },
+      "fz": "🧟‍♀️"
+    }
+  }
 }
 ```
 
@@ -605,7 +605,7 @@ Here are a few general Gram settings that can help you fine-tune your Vim experi
 
 Here's an example of these settings changed:
 
-```jsonc
+```json
 {
   // Disable cursor blink
   "cursor_blink": false,
@@ -619,13 +619,13 @@ Here's an example of these settings changed:
   "vertical_scroll_margin": 0,
   "gutter": {
     // Disable line numbers completely
-    "line_numbers": false,
+    "line_numbers": false
   },
   "command_aliases": {
     "W": "w",
     "Wq": "wq",
-    "Q": "q",
-  },
+    "Q": "q"
+  }
 }
 ```
 
@@ -652,7 +652,7 @@ The default key bindings for space interfere with using space as leader, and in
 particular getting the which key-popup to stay open. To fix this, add this key
 binding to your user keymap:
 
-```jsonc
+```json
 // Make which-key persist longer by disabling
 // the default action vim::WrappingRight
 {
@@ -672,7 +672,7 @@ This is a common rebinding used by vim users to retain the block selection after
 indent and outdent using the `<` and `<` keys, allowing you to hit the keys
 multiple times to indent/outdent to the desired depth:
 
-```jsonc
+```json
 // keep selection during indent/outdent
 {
   "context": "vim_mode == visual",
@@ -682,4 +682,3 @@ multiple times to indent/outdent to the desired depth:
   }
 }
 ```
-

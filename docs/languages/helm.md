@@ -9,7 +9,7 @@ Support for Helm in Gram is provided by the community-maintained [Helm extension
 
 Enable Helm language for Helm files by editing your `.gram/settings.jsonc` and adding:
 
-```jsonc
+```json
   "file_types": {
     "Helm": [
       "**/templates/**/*.tpl",

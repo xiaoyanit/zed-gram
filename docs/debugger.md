@@ -180,7 +180,7 @@ The settings for the debugger are grouped under the `debugger` key in `settings.
 2. `right` - The debug panel will be docked to the right side of the UI.
 3. `bottom` - The debug panel will be docked to the bottom of the UI.
 
-```jsonc
+```json
 "debugger": {
   "dock": "bottom"
 },
@@ -198,31 +198,31 @@ The settings for the debugger are grouped under the `debugger` key in `settings.
    The meaning of a statement is determined by the adapter and it may be considered equivalent to a line.
    For example 'for(int i = 0; i < 10; i++)' could be considered to have 3 statements 'int i = 0', 'i < 10', and 'i++'.
 
-```jsonc
+```json
 {
   "debugger": {
-    "stepping_granularity": "statement",
-  },
+    "stepping_granularity": "statement"
+  }
 }
 ```
 
 2. Line - The step should allow the program to run until the current source line has executed.
 
-```jsonc
+```json
 {
   "debugger": {
-    "stepping_granularity": "line",
-  },
+    "stepping_granularity": "line"
+  }
 }
 ```
 
 3. Instruction - The step should allow one instruction to execute (e.g. one x86 instruction).
 
-```jsonc
+```json
 {
   "debugger": {
-    "stepping_granularity": "instruction",
-  },
+    "stepping_granularity": "instruction"
+  }
 }
 ```
 
@@ -236,11 +236,11 @@ The settings for the debugger are grouped under the `debugger` key in `settings.
 
 `boolean` values
 
-```jsonc
+```json
 {
   "debugger": {
-    "save_breakpoints": true,
-  },
+    "save_breakpoints": true
+  }
 }
 ```
 
@@ -254,11 +254,11 @@ The settings for the debugger are grouped under the `debugger` key in `settings.
 
 `boolean` values
 
-```jsonc
+```json
 {
   "debugger": {
-    "show_button": true,
-  },
+    "show_button": true
+  }
 }
 ```
 
@@ -272,11 +272,11 @@ The settings for the debugger are grouped under the `debugger` key in `settings.
 
 `integer` values
 
-```jsonc
+```json
 {
   "debugger": {
-    "timeout": 3000,
-  },
+    "timeout": 3000
+  }
 }
 ```
 
@@ -288,11 +288,11 @@ The settings for the debugger are grouped under the `debugger` key in `settings.
 
 **Options**
 
-```jsonc
+```json
 {
   "inlay_hints": {
-    "show_value_hints": false,
-  },
+    "show_value_hints": false
+  }
 }
 ```
 
@@ -308,11 +308,11 @@ Inline value hints can also be toggled from the Editor Controls menu in the edit
 
 `boolean` values
 
-```jsonc
+```json
 {
   "debugger": {
-    "log_dap_communications": true,
-  },
+    "log_dap_communications": true
+  }
 }
 ```
 
@@ -326,11 +326,11 @@ Inline value hints can also be toggled from the Editor Controls menu in the edit
 
 `boolean` values
 
-```jsonc
+```json
 {
   "debugger": {
-    "format_dap_log_messages": true,
-  },
+    "format_dap_log_messages": true
+  }
 }
 ```
 
@@ -342,14 +342,14 @@ Inline value hints can also be toggled from the Editor Controls menu in the edit
 
 You can pass `binary`, `args`, or both. `binary` should be a path to a _debug adapter_ (like `lldb-dap`) not a _debugger_ (like `lldb` itself). The `args` setting overrides any arguments that Gram would otherwise pass to the adapter.
 
-```jsonc
+```json
 {
   "dap": {
     "CodeLLDB": {
       "binary": "/Users/name/bin/lldb-dap",
-      "args": ["--wait-for-debugger"],
-    },
-  },
+      "args": ["--wait-for-debugger"]
+    }
+  }
 }
 ```
 

@@ -7,16 +7,16 @@ Rust support is available natively in Gram.
 - Debug Adapter: [CodeLLDB](https://github.com/vadimcn/codelldb) (primary), [GDB](https://sourceware.org/gdb/) (secondary, not available on Apple silicon)
 
 <!--
-TBD: Polish Rust Docs. Gram is a good rust editor, good Rust docs make it look like we care about Rust (we do!)
-TBD: Users may not know what inlayHints, don't start there.
-TBD: Provide explicit examples not just `....`
+TODO: Polish Rust Docs. Gram is a good rust editor, good Rust docs make it look like we care about Rust (we do!)
+TODO: Users may not know what inlayHints, don't start there.
+TODO: Provide explicit examples not just `....`
 -->
 
 ## Inlay Hints
 
 The following configuration can be used to change the inlay hint settings for `rust-analyzer` in Rust:
 
-```jsonc
+```json
 {
   "lsp": {
     "rust-analyzer": {
@@ -25,15 +25,15 @@ The following configuration can be used to change the inlay hint settings for `r
           "maxLength": null,
           "lifetimeElisionHints": {
             "enable": "skip_trivial",
-            "useParameterNames": true,
+            "useParameterNames": true
           },
           "closureReturnTypeHints": {
-            "enable": "always",
-          },
-        },
-      },
-    },
-  },
+            "enable": "always"
+          }
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -43,17 +43,17 @@ See [Inlay Hints](https://rust-analyzer.github.io/book/features.html#inlay-hints
 
 The `rust-analyzer` target directory can be set in `initialization_options`:
 
-```jsonc
+```json
 {
   "lsp": {
     "rust-analyzer": {
       "initialization_options": {
         "rust": {
-          "analyzerTargetDir": true,
-        },
-      },
-    },
-  },
+          "analyzerTargetDir": true
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -67,44 +67,44 @@ By default, Gram will try to find a `rust-analyzer` in your `$PATH` and try to u
 
 If you want to install pre-release `rust-analyzer` version instead you can instruct Gram to do so by setting `pre_release` to `true` in your `settings.json`:
 
-```jsonc
+```json
 {
   "lsp": {
     "rust-analyzer": {
       "fetch": {
-        "pre_release": true,
-      },
-    },
-  },
+        "pre_release": true
+      }
+    }
+  }
 }
 ```
 
 If you want to disable Gram looking for a `rust-analyzer` binary, you can set `ignore_system_version` to `true` in your `settings.json`:
 
-```jsonc
+```json
 {
   "lsp": {
     "rust-analyzer": {
       "binary": {
-        "ignore_system_version": true,
-      },
-    },
-  },
+        "ignore_system_version": true
+      }
+    }
+  }
 }
 ```
 
 If you want to use a binary in a custom location, you can specify a `path` and optional `arguments`:
 
-```jsonc
+```json
 {
   "lsp": {
     "rust-analyzer": {
       "binary": {
         "path": "/Users/example/bin/rust-analyzer",
-        "arguments": [],
-      },
-    },
-  },
+        "arguments": []
+      }
+    }
+  }
 }
 ```
 
@@ -114,17 +114,17 @@ This `"path"` has to be an absolute path.
 
 If you want rust-analyzer to provide diagnostics for a target other than your current platform (e.g. for windows when running on macOS) you can use the following Gram lsp settings:
 
-```jsonc
+```json
 {
   "lsp": {
     "rust-analyzer": {
       "initialization_options": {
         "cargo": {
-          "target": "x86_64-pc-windows-msvc",
-        },
-      },
-    },
-  },
+          "target": "x86_64-pc-windows-msvc"
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -139,7 +139,7 @@ rustup target list --installed
 Gram provides tasks using tree-sitter, but rust-analyzer has an LSP extension method for querying file-related tasks via LSP.
 This is enabled by default and can be configured as
 
-```jsonc
+```json
 "lsp": {
   "rust-analyzer": {
     "enable_lsp_tasks": true,
@@ -155,7 +155,7 @@ If disabled with `checkOnSave: false` (see the example of the server configurati
 ## More server configuration
 
 <!--
-TBD: Is it possible to specify RUSTFLAGS? https://github.com/zed-industries/zed/issues/14334
+TODO: Is it possible to specify RUSTFLAGS? https://github.com/zed-industries/zed/issues/14334
 -->
 
 Rust-analyzer [manual](https://rust-analyzer.github.io/book/) describes various features and configuration options for rust-analyzer language server.
@@ -191,7 +191,7 @@ Check on save feature is responsible for returning part of the diagnostics based
 Consider more `rust-analyzer.cargo.` and `rust-analyzer.check.` and `rust-analyzer.diagnostics.` settings from the manual for more fine-grained configuration.
 Here's a snippet for Gram settings.json (the language server will restart automatically after the `lsp.rust-analyzer` section is edited and saved):
 
-```jsonc
+```json
 {
   "lsp": {
     "rust-analyzer": {
@@ -200,23 +200,23 @@ Here's a snippet for Gram settings.json (the language server will restart automa
         // which might include false-positives (those can be turned off by their names)
         "diagnostics": {
           "experimental": {
-            "enable": true,
-          },
+            "enable": true
+          }
         },
         // To disable the checking entirely
         // (ignores all cargo and check settings below)
         "checkOnSave": false,
         // To check the `lib` target only.
         "cargo": {
-          "allTargets": false,
+          "allTargets": false
         },
         // Use `-p` instead of `--workspace` for cargo check
         "check": {
-          "workspace": false,
-        },
-      },
-    },
-  },
+          "workspace": false
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -225,15 +225,15 @@ Here's a snippet for Gram settings.json (the language server will restart automa
 If you want rust-analyzer to analyze multiple Rust projects in the same folder that are not listed in `[members]` in the Cargo workspace,
 you can list them in `linkedProjects` in the local project settings:
 
-```jsonc
+```json
 {
   "lsp": {
     "rust-analyzer": {
       "initialization_options": {
-        "linkedProjects": ["./path/to/a/Cargo.toml", "./path/to/b/Cargo.toml"],
-      },
-    },
-  },
+        "linkedProjects": ["./path/to/a/Cargo.toml", "./path/to/b/Cargo.toml"]
+      }
+    }
+  }
 }
 ```
 
@@ -241,7 +241,7 @@ you can list them in `linkedProjects` in the local project settings:
 
 There's a way to get custom completion items from rust-analyzer, that will transform the code according to the snippet body:
 
-```jsonc
+```json
 {
   "lsp": {
     "rust-analyzer": {
@@ -253,42 +253,42 @@ There's a way to get custom completion items from rust-analyzer, that will trans
                 "postfix": "arc",
                 "body": ["Arc::new(${receiver})"],
                 "requires": "std::sync::Arc",
-                "scope": "expr",
+                "scope": "expr"
               },
               "Some": {
                 "postfix": "some",
                 "body": ["Some(${receiver})"],
-                "scope": "expr",
+                "scope": "expr"
               },
               "Ok": {
                 "postfix": "ok",
                 "body": ["Ok(${receiver})"],
-                "scope": "expr",
+                "scope": "expr"
               },
               "Rc::new": {
                 "postfix": "rc",
                 "body": ["Rc::new(${receiver})"],
                 "requires": "std::rc::Rc",
-                "scope": "expr",
+                "scope": "expr"
               },
               "Box::pin": {
                 "postfix": "boxpin",
                 "body": ["Box::pin(${receiver})"],
                 "requires": "std::boxed::Box",
-                "scope": "expr",
+                "scope": "expr"
               },
               "vec!": {
                 "postfix": "vec",
                 "body": ["vec![${receiver}]"],
                 "description": "vec![]",
-                "scope": "expr",
-              },
-            },
-          },
-        },
-      },
-    },
-  },
+                "scope": "expr"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }
 ```
 

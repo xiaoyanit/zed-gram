@@ -19,35 +19,35 @@ Preview and choose the current theme using the theme selectors: {#action theme_s
 
 The selectors will modify these settings:
 
-```jsonc
+```json
 {
   "theme": "One Dark",
-  "icon_theme": "Gram (Default)",
+  "icon_theme": "Gram (Default)"
 }
 ```
 
 Distinct themes for light mode/dark mode can be set like this:
 
-```jsonc
+```json
 {
   "theme": {
     "dark": "One Dark",
     "light": "One Light",
     // Mode to use (dark, light) or "system" to follow the OS's light/dark mode (default)
-    "mode": "system",
+    "mode": "system"
   },
   "icon_theme": {
     "dark": "Gram (Default)",
     "light": "Gram (Default)",
     // Mode to use (dark, light) or "system" to follow the OS's light/dark mode (default)
-    "mode": "system",
-  },
+    "mode": "system"
+  }
 }
 ```
 
 ## Fonts
 
-```jsonc
+```json
   // UI Font. Use ".SystemUIFont" to use the default system font (SF Pro on macOS),
   // or ".GramSans" for the bundled default.
   "ui_font_family": ".SystemUIFont",
@@ -79,22 +79,22 @@ This is purely cosmetic and the individual characters remain unchanged.
 
 To disable this behavior use:
 
-```jsonc
+```json
 {
   "buffer_font_features": {
-    "calt": false, // Disable ligatures
-  },
+    "calt": false // Disable ligatures
+  }
 }
 ```
 
 ### Status Bar
 
-```jsonc
+```json
 {
   // Whether to show full labels in line indicator or short ones
   //   - `short`: "2 s, 15 l, 32 c"
   //   - `long`: "2 selections, 15 lines, 32 characters"
-  "line_indicator_format": "long",
+  "line_indicator_format": "long"
 
   // Individual status bar icons can be hidden:
   // "project_panel": {"button": false },
@@ -108,7 +108,7 @@ To disable this behavior use:
 
 ### Titlebar
 
-```jsonc
+```json
   // Control which items are shown/hidden in the title bar
   "title_bar": {
     "show_branch_icon": false,      // Show/hide branch icon beside branch switcher
@@ -122,7 +122,7 @@ To disable this behavior use:
 
 ## Workspace
 
-```jsonc
+```json
 {
   // Force usage of Gram build in path prompts (file and directory pickers)
   // instead of OS native pickers (false).
@@ -136,7 +136,7 @@ To disable this behavior use:
     // Inset border size of the active pane, in pixels.
     "border_size": 0.0,
     // Opacity of the inactive panes. 0 means transparent, 1 means opaque.
-    "inactive_opacity": 1.0,
+    "inactive_opacity": 1.0
   },
 
   // Layout mode of the bottom dock: contained, full, left_aligned, right_aligned
@@ -144,13 +144,13 @@ To disable this behavior use:
 
   // Whether to resize all the panels in a dock when resizing the dock.
   // Can be a combination of "left", "right" and "bottom".
-  "resize_all_panels_in_dock": ["left"],
+  "resize_all_panels_in_dock": ["left"]
 }
 ```
 
 <!--
-TBD: Centered layout related settings
-```jsonc
+TODO: Centered layout related settings
+```json
     "centered_layout": {
     // The relative width of the left padding of the central pane from the
     // workspace when the centered layout is used.
@@ -164,7 +164,7 @@ TBD: Centered layout related settings
 
 ## Editor
 
-```jsonc
+```json
   // Whether the cursor blinks in the editor.
   "cursor_blink": true,
 
@@ -235,7 +235,7 @@ TBD: Centered layout related settings
 
 ### Git Blame {#editor-blame}
 
-```jsonc
+```json
   "git": {
     "inline_blame": {
       "enabled": true,             // Show/hide inline blame
@@ -250,7 +250,7 @@ TBD: Centered layout related settings
 
 ### Editor Toolbar
 
-```jsonc
+```json
   // Editor toolbar related settings
   "toolbar": {
     "breadcrumbs": true, // Whether to show breadcrumbs.
@@ -262,7 +262,7 @@ TBD: Centered layout related settings
 
 ### Editor Scrollbar and Minimap {#editor-scrollbar}
 
-```jsonc
+```json
   // Scrollbar related settings
   "scrollbar": {
     // When to show the scrollbar in the editor (auto, system, always, never)
@@ -303,7 +303,7 @@ TBD: Centered layout related settings
 
 ### Editor Tabs
 
-```jsonc
+```json
   // Maximum number of tabs per pane. Unset for unlimited.
   "max_tabs": null,
 
@@ -325,7 +325,7 @@ TBD: Centered layout related settings
 
 ### Status Bar
 
-```jsonc
+```json
   "status_bar": {
     // Show/hide a button that displays the active buffer's language.
     // Clicking the button brings up the language selector.
@@ -354,18 +354,18 @@ TBD: Centered layout related settings
 
 ### Multibuffer
 
-```jsonc
+```json
 {
   // The default number of lines to expand excerpts in the multibuffer by.
   "expand_excerpt_lines": 5,
   // The default number of lines of context provided for excerpts in the multibuffer by.
-  "excerpt_context_lines": 2,
+  "excerpt_context_lines": 2
 }
 ```
 
 ### Editor Completions, Snippets, Actions, Diagnostics {#editor-lsp}
 
-```jsonc
+```json
   "snippet_sort_order": "inline",        // Snippets completions: top, inline, bottom, none
   "show_completions_on_input": true,     // Show completions while typing
   "show_completion_documentation": true, // Show documentation in completions
@@ -397,7 +397,7 @@ TBD: Centered layout related settings
 
 ### Editor Inlay Hints
 
-```jsonc
+```json
 {
   "inlay_hints": {
     "enabled": false,
@@ -420,15 +420,15 @@ TBD: Centered layout related settings
       "shift": false,
       "alt": false,
       "platform": false,
-      "function": false,
-    },
-  },
+      "function": false
+    }
+  }
 }
 ```
 
 ## File Finder
 
-```jsonc
+```json
   // File Finder Settings
   "file_finder": {
     "file_icons": true,         // Show/hide file icons
@@ -442,7 +442,7 @@ TBD: Centered layout related settings
 
 The project panel can be shown/hidden using {#action project_panel::ToggleFocus} ({#kb project_panel::ToggleFocus}) or {#action pane::RevealInProjectPanel} ({#kb pane::RevealInProjectPanel}).
 
-```jsonc
+```json
   // Project Panel Settings
   "project_panel": {
     "button": true,                 // Show/hide button in the status bar
@@ -477,7 +477,7 @@ The project panel can be shown/hidden using {#action project_panel::ToggleFocus}
 
 ## Terminal Panel
 
-```jsonc
+```json
   // Terminal Panel Settings
   "terminal": {
     "dock": "bottom",                   // Where to dock: left, right, bottom
@@ -514,7 +514,7 @@ See [Terminal settings](./configuring-gram.md#terminal) for additional non-visua
 
 ### Other Panels
 
-```jsonc
+```json
   // Git Panel
   "git_panel": {
     "button": true,               // Show/hide status bar icon

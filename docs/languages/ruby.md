@@ -46,15 +46,15 @@ For all supported Ruby language servers (`solargraph`, `ruby-lsp`, `rubocop`, `s
 
 You can skip step 1 and force using the system executable by setting `use_bundler` to `false` in your settings:
 
-```jsonc
+```json
 {
   "lsp": {
     "<SERVER_NAME>": {
       "settings": {
-        "use_bundler": false,
-      },
-    },
-  },
+        "use_bundler": false
+      }
+    }
+  }
 }
 ```
 
@@ -66,25 +66,25 @@ You can skip step 1 and force using the system executable by setting `use_bundle
 
 To switch to `ruby-lsp`, add the following to your `settings.json`:
 
-```jsonc
+```json
 {
   "languages": {
     "Ruby": {
-      "language_servers": ["ruby-lsp", "!solargraph", "!rubocop", "..."],
+      "language_servers": ["ruby-lsp", "!solargraph", "!rubocop", "..."]
     },
     // Enable herb and ruby-lsp for *.html.erb files
     "HTML+ERB": {
-      "language_servers": ["herb", "ruby-lsp", "..."],
+      "language_servers": ["herb", "ruby-lsp", "..."]
     },
     // Enable ruby-lsp for *.js.erb files
     "JS+ERB": {
-      "language_servers": ["ruby-lsp", "..."],
+      "language_servers": ["ruby-lsp", "..."]
     },
     // Enable ruby-lsp for *.yaml.erb files
     "YAML+ERB": {
-      "language_servers": ["ruby-lsp", "..."],
-    },
-  },
+      "language_servers": ["ruby-lsp", "..."]
+    }
+  }
 }
 ```
 
@@ -96,25 +96,25 @@ The Ruby extension also provides support for `rubocop` language server for offen
 
 To enable it, add the following to your `settings.json`:
 
-```jsonc
+```json
 {
   "languages": {
     "Ruby": {
-      "language_servers": ["ruby-lsp", "rubocop", "!solargraph", "..."],
-    },
-  },
+      "language_servers": ["ruby-lsp", "rubocop", "!solargraph", "..."]
+    }
+  }
 }
 ```
 
 Or, conversely, you can disable `ruby-lsp` and enable `solargraph` and `rubocop` by adding the following to your `settings.json`:
 
-```jsonc
+```json
 {
   "languages": {
     "Ruby": {
-      "language_servers": ["solargraph", "rubocop", "!ruby-lsp", "..."],
-    },
-  },
+      "language_servers": ["solargraph", "rubocop", "!ruby-lsp", "..."]
+    }
+  }
 }
 ```
 
@@ -122,16 +122,16 @@ Or, conversely, you can disable `ruby-lsp` and enable `solargraph` and `rubocop`
 
 Solargraph has formatting and diagnostics disabled by default. We can tell Gram to enable them by adding the following to your `settings.json`:
 
-```jsonc
+```json
 {
   "lsp": {
     "solargraph": {
       "initialization_options": {
         "diagnostics": true,
-        "formatting": true,
-      },
-    },
-  },
+        "formatting": true
+      }
+    }
+  }
 }
 ```
 
@@ -143,37 +143,37 @@ Solargraph reads its configuration from a file called `.solargraph.yml` in the r
 
 You can pass Ruby LSP configuration to `initialization_options`, e.g.
 
-```jsonc
+```json
 {
   "languages": {
     "Ruby": {
-      "language_servers": ["ruby-lsp", "!solargraph", "..."],
-    },
+      "language_servers": ["ruby-lsp", "!solargraph", "..."]
+    }
   },
   "lsp": {
     "ruby-lsp": {
       "initialization_options": {
         "enabledFeatures": {
           // "someFeature": false
-        },
-      },
-    },
-  },
+        }
+      }
+    }
+  }
 }
 ```
 
 LSP `settings` and `initialization_options` can also be project-specific. For example to use [standardrb/standard](https://github.com/standardrb/standard) as a formatter and linter for a particular project, add this to a `.gram/settings.jsonc` inside your project repo:
 
-```jsonc
+```json
 {
   "lsp": {
     "ruby-lsp": {
       "initialization_options": {
         "formatter": "standard",
-        "linters": ["standard"],
-      },
-    },
-  },
+        "linters": ["standard"]
+      }
+    }
+  }
 }
 ```
 
@@ -181,28 +181,28 @@ LSP `settings` and `initialization_options` can also be project-specific. For ex
 
 Rubocop has unsafe autocorrection disabled by default. We can tell Gram to enable it by adding the following to your `settings.json`:
 
-```jsonc
+```json
 {
   "languages": {
     "Ruby": {
       // Use ruby-lsp as the primary language server and rubocop as the secondary.
-      "language_servers": ["ruby-lsp", "rubocop", "!solargraph", "..."],
-    },
+      "language_servers": ["ruby-lsp", "rubocop", "!solargraph", "..."]
+    }
   },
   "lsp": {
     "rubocop": {
       "initialization_options": {
-        "safeAutocorrect": false,
-      },
+        "safeAutocorrect": false
+      }
     },
     "ruby-lsp": {
       "initialization_options": {
         "enabledFeatures": {
-          "diagnostics": false,
-        },
-      },
-    },
-  },
+          "diagnostics": false
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -212,7 +212,7 @@ Rubocop has unsafe autocorrection disabled by default. We can tell Gram to enabl
 
 To enable Sorbet, add `\"sorbet\"` to the `language_servers` list for Ruby in your `settings.json`. You may want to disable other language servers if Sorbet is intended to be your primary LSP, or if you plan to use it alongside another LSP for specific features like type checking.
 
-```jsonc
+```json
 {
   "languages": {
     "Ruby": {
@@ -221,10 +221,10 @@ To enable Sorbet, add `\"sorbet\"` to the `language_servers` list for Ruby in yo
         "sorbet",
         "!rubocop",
         "!solargraph",
-        "...",
-      ],
-    },
-  },
+        "..."
+      ]
+    }
+  }
 }
 ```
 
@@ -236,7 +236,7 @@ For all aspects of installing Sorbet, setting it up in your project, and configu
 
 To enable Steep, add `\"steep\"` to the `language_servers` list for Ruby in your `settings.json`. You may need to adjust the order or disable other LSPs depending on your desired setup.
 
-```jsonc
+```json
 {
   "languages": {
     "Ruby": {
@@ -245,10 +245,10 @@ To enable Steep, add `\"steep\"` to the `language_servers` list for Ruby in your
         "steep",
         "!solargraph",
         "!rubocop",
-        "...",
-      ],
-    },
-  },
+        "..."
+      ]
+    }
+  }
 }
 ```
 
@@ -262,22 +262,22 @@ It's possible to use the [Tailwind CSS Language Server](https://github.com/tailw
 
 In order to do that, you need to configure the language server so that it knows about where to look for CSS classes in Ruby/ERB files by adding the following to your `settings.json`:
 
-```jsonc
+```json
 {
   "languages": {
     "Ruby": {
-      "language_servers": ["tailwindcss-language-server", "..."],
-    },
+      "language_servers": ["tailwindcss-language-server", "..."]
+    }
   },
   "lsp": {
     "tailwindcss-language-server": {
       "settings": {
         "experimental": {
-          "classRegex": ["\\bclass:\\s*['\"]([^'\"]*)['\"]"],
-        },
-      },
-    },
-  },
+          "classRegex": ["\\bclass:\\s*['\"]([^'\"]*)['\"]"]
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -402,15 +402,15 @@ The Ruby extension provides a debug adapter for debugging Ruby code. Gram's name
 
 To format ERB templates, you can use the `erb-formatter` formatter. This formatter uses the [`erb-formatter`](https://rubygems.org/gems/erb-formatter) gem to format ERB templates.
 
-```jsonc
+```json
 {
   "HTML+ERB": {
     "formatter": {
       "external": {
         "command": "erb-formatter",
-        "arguments": ["--stdin-filename", "{buffer_path}"],
-      },
-    },
-  },
+        "arguments": ["--stdin-filename", "{buffer_path}"]
+      }
+    }
+  }
 }
 ```

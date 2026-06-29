@@ -109,14 +109,14 @@ You can edit this list using the Remote Projects dialog
 checks that the connection can be established before writing it to the settings
 file.
 
-```jsonc
+```json
 {
   "ssh_connections": [
     {
       "host": "192.168.1.10",
-      "projects": [{ "paths": ["~/code/gram/gram"] }],
-    },
-  ],
+      "projects": [{ "paths": ["~/code/gram/gram"] }]
+    }
+  ]
 }
 ```
 
@@ -125,7 +125,7 @@ configuration you have in `~/.ssh/config` for the given host. That said, if you
 need to override anything you can configure the following additional options on
 each connection:
 
-```jsonc
+```json
 {
   "ssh_connections": [
     {
@@ -135,24 +135,24 @@ each connection:
       "args": ["-i", "~/.ssh/work_id_file"],
       "port": 22, // defaults to 22
       // defaults to your username on your local machine
-      "username": "me",
-    },
-  ],
+      "username": "me"
+    }
+  ]
 }
 ```
 
 You can also set a nickname for the remote server:
 
-```jsonc
+```json
 {
   "ssh_connections": [
     {
       "host": "192.168.1.10",
       "projects": [{ "paths": ["~/code/gram/gram"] }],
       // Shown in the UI to help distinguish multiple hosts.
-      "nickname": "lil-linux",
-    },
-  ],
+      "nickname": "lil-linux"
+    }
+  ]
 }
 ```
 
@@ -191,14 +191,14 @@ To open a folder that's already located inside of a WSL container, use the `proj
 
 If you'd like to be able to connect to ports on your remote server from your local machine, you can configure port forwarding in your settings file. This is particularly useful for developing websites so you can load the site in your browser while working.
 
-```jsonc
+```json
 {
   "ssh_connections": [
     {
       "host": "192.168.1.10",
-      "port_forwards": [{ "local_port": 8080, "remote_port": 80 }],
-    },
-  ],
+      "port_forwards": [{ "local_port": 8080, "remote_port": 80 }]
+    }
+  ]
 }
 ```
 
@@ -206,7 +206,7 @@ This will cause requests from your local machine to `localhost:8080` to be forwa
 
 By default these ports are bound to localhost, so other computers in the same network as your development machine cannot access them. You can set the local_host to bind to a different interface, for example, 0.0.0.0 will bind to all local interfaces.
 
-```jsonc
+```json
 {
   "ssh_connections": [
     {
@@ -215,17 +215,17 @@ By default these ports are bound to localhost, so other computers in the same ne
         {
           "local_port": 8080,
           "remote_port": 80,
-          "local_host": "0.0.0.0",
-        },
-      ],
-    },
-  ],
+          "local_host": "0.0.0.0"
+        }
+      ]
+    }
+  ]
 }
 ```
 
 These ports also default to the `localhost` interface on the remote host. If you need to change this, you can also set the remote host:
 
-```jsonc
+```json
 {
   "ssh_connections": [
     {
@@ -234,11 +234,11 @@ These ports also default to the `localhost` interface on the remote host. If you
         {
           "local_port": 8080,
           "remote_port": 80,
-          "remote_host": "docker-host",
-        },
-      ],
-    },
-  ],
+          "remote_host": "docker-host"
+        }
+      ]
+    }
+  ]
 }
 ```
 

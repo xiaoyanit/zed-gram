@@ -16,18 +16,18 @@ See [the configuration docs](../configuring-gram.md) for more information.
 
 For example, if you have Prettier installed and on your `PATH`, you can use it to format JavaScript files by adding the following to your `settings.jsonc`:
 
-```jsonc
+```json
 {
   "languages": {
     "JavaScript": {
       "formatter": {
         "external": {
           "command": "prettier",
-          "arguments": ["--stdin-filepath", "{buffer_path}"],
-        },
-      },
-    },
-  },
+          "arguments": ["--stdin-filepath", "{buffer_path}"]
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -46,38 +46,38 @@ Gram uses [tree-sitter/tree-sitter-jsdoc](https://github.com/tree-sitter/tree-si
 
 You can configure Gram to format code using `eslint --fix` by running the ESLint code action when formatting:
 
-```jsonc
+```json
 {
   "languages": {
     "JavaScript": {
       "code_actions_on_format": {
-        "source.fixAll.eslint": true,
-      },
-    },
-  },
+        "source.fixAll.eslint": true
+      }
+    }
+  }
 }
 ```
 
 You can also only execute a single ESLint rule when using `fixAll`:
 
-```jsonc
+```json
 {
   "languages": {
     "JavaScript": {
       "code_actions_on_format": {
-        "source.fixAll.eslint": true,
-      },
-    },
+        "source.fixAll.eslint": true
+      }
+    }
   },
   "lsp": {
     "eslint": {
       "settings": {
         "codeActionOnSave": {
-          "rules": ["import/order"],
-        },
-      },
-    },
-  },
+          "rules": ["import/order"]
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -89,16 +89,16 @@ You can also only execute a single ESLint rule when using `fixAll`:
 If you **only** want to run ESLint on save, you can configure code actions as
 the formatter:
 
-```jsonc
+```json
 {
   "languages": {
     "JavaScript": {
       "formatter": [],
       "code_actions_on_format": {
-        "source.fixAll.eslint": true,
-      },
-    },
-  },
+        "source.fixAll.eslint": true
+      }
+    }
+  }
 }
 ```
 
@@ -106,15 +106,15 @@ the formatter:
 
 You can configure ESLint's `nodePath` setting:
 
-```jsonc
+```json
 {
   "lsp": {
     "eslint": {
       "settings": {
-        "nodePath": ".yarn/sdks",
-      },
-    },
-  },
+        "nodePath": ".yarn/sdks"
+      }
+    }
+  }
 }
 ```
 
@@ -124,17 +124,17 @@ You can configure ESLint's `problems` setting.
 
 For example, here's how to set `problems.shortenToSingleLine`:
 
-```jsonc
+```json
 {
   "lsp": {
     "eslint": {
       "settings": {
         "problems": {
-          "shortenToSingleLine": true,
-        },
-      },
-    },
-  },
+          "shortenToSingleLine": true
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -142,18 +142,18 @@ For example, here's how to set `problems.shortenToSingleLine`:
 
 You can configure ESLint's `rulesCustomizations` setting:
 
-```jsonc
+```json
 {
   "lsp": {
     "eslint": {
       "settings": {
         "rulesCustomizations": [
           // set all eslint errors/warnings to show as warnings
-          { "rule": "*", "severity": "warn" },
-        ],
-      },
-    },
-  },
+          { "rule": "*", "severity": "warn" }
+        ]
+      }
+    }
+  }
 }
 ```
 
@@ -161,17 +161,17 @@ You can configure ESLint's `rulesCustomizations` setting:
 
 You can configure ESLint's `workingDirectory` setting:
 
-```jsonc
+```json
 {
   "lsp": {
     "eslint": {
       "settings": {
         "workingDirectory": {
-          "mode": "auto",
-        },
-      },
-    },
-  },
+          "mode": "auto"
+        }
+      }
+    }
+  }
 }
 ```
 

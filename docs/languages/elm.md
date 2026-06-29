@@ -23,17 +23,17 @@ Gram support for Elm requires installation of `elm`, `elm-format`, and `elm-revi
 
 Elm language server can be configured in your `settings.jsonc`, e.g.:
 
-```jsonc
+```json
 {
   "lsp": {
     "elm-language-server": {
       "initialization_options": {
         "disableElmLSDiagnostics": true,
         "onlyUpdateDiagnosticsOnSave": false,
-        "elmReviewDiagnostics": "warning",
-      },
-    },
-  },
+        "elmReviewDiagnostics": "warning"
+      }
+    }
+  }
 }
 ```
 

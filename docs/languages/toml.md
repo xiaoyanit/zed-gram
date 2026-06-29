@@ -9,13 +9,12 @@ TOML support is built into the editor.
 There is LSP support via [Taplo](https://taplo.tamasfe.dev), but it is disabled
 by default. To enable the LSP, add this to your `settings.jsonc`:
 
-```jsonc
+```json
 {
   "languages": {
     "TOML": {
-      "language_servers": ["taplo", "..."],
-    },
-  },
+      "language_servers": ["taplo", "..."]
+    }
+  }
 }
 ```
-

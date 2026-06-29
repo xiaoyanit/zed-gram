@@ -41,7 +41,7 @@ If `gopls` is not found you will likely need to add `export PATH="$PATH:$HOME/go
 
 Gram sets the following initialization options for inlay hints:
 
-```jsonc
+```json
 "hints": {
     "assignVariableTypes": true,
     "compositeLiteralFields": true,
@@ -57,7 +57,7 @@ to make the language server send back inlay hints when Gram has them enabled in 
 
 Use
 
-```jsonc
+```json
 "lsp": {
     "gopls": {
         "initialization_options": {

@@ -46,13 +46,13 @@ You can scope overrides to a specific channel by adding top-level `stable` or `d
 
 They are merged into the base configuration with settings from these keys taking precedence upon launching the specified build. For example:
 
-```jsonc
+```json
 {
   "theme": "sunset",
   "vim_mode": false,
   "stable": {
-    "theme": "gram-dark",
-  },
+    "theme": "gram-dark"
+  }
 }
 ```
 
@@ -70,12 +70,12 @@ Find below an extensive run-through of many supported settings by Gram.
 - Setting: `active_pane_modifiers`
 - Default:
 
-```jsonc
+```json
 {
   "active_pane_modifiers": {
     "border_size": 0.0,
-    "inactive_opacity": 1.0,
-  },
+    "inactive_opacity": 1.0
+  }
 }
 ```
 
@@ -109,33 +109,33 @@ Non-negative `float` values
 
 1. Contain the bottom dock, giving the full height of the window to the left and right docks.
 
-```jsonc
+```json
 {
-  "bottom_dock_layout": "contained",
+  "bottom_dock_layout": "contained"
 }
 ```
 
 2. Give the bottom dock the full width of the window, truncating the left and right docks.
 
-```jsonc
+```json
 {
-  "bottom_dock_layout": "full",
+  "bottom_dock_layout": "full"
 }
 ```
 
 3. Left align the bottom dock, truncating the left dock and giving the right dock the full height of the window.
 
-```jsonc
+```json
 {
-  "bottom_dock_layout": "left_aligned",
+  "bottom_dock_layout": "left_aligned"
 }
 ```
 
 4. Right align the bottom dock, giving the left dock the full height of the window and truncating the right dock.
 
-```jsonc
+```json
 {
-  "bottom_dock_layout": "right_aligned",
+  "bottom_dock_layout": "right_aligned"
 }
 ```
 
@@ -149,25 +149,25 @@ Non-negative `float` values
 
 1. Allow rewrap in comments only:
 
-```jsonc
+```json
 {
-  "allow_rewrap": "in_comments",
+  "allow_rewrap": "in_comments"
 }
 ```
 
 2. Allow rewrap in selections only:
 
-```jsonc
+```json
 {
-  "allow_rewrap": "in_selections",
+  "allow_rewrap": "in_selections"
 }
 ```
 
 3. Allow rewrap anywhere:
 
-```jsonc
+```json
 {
-  "allow_rewrap": "anywhere",
+  "allow_rewrap": "anywhere"
 }
 ```
 
@@ -221,37 +221,37 @@ ls ~/.local/share/gram/extensions/installed
 
 1. To disable autosave, set it to `off`:
 
-```jsonc
+```json
 {
-  "autosave": "off",
+  "autosave": "off"
 }
 ```
 
 2. To autosave when focus changes, use `on_focus_change`:
 
-```jsonc
+```json
 {
-  "autosave": "on_focus_change",
+  "autosave": "on_focus_change"
 }
 ```
 
 3. To autosave when the active window changes, use `on_window_change`:
 
-```jsonc
+```json
 {
-  "autosave": "on_window_change",
+  "autosave": "on_window_change"
 }
 ```
 
 4. To autosave after an inactivity period, use `after_delay`:
 
-```jsonc
+```json
 {
   "autosave": {
     "after_delay": {
-      "milliseconds": 1000,
-    },
-  },
+      "milliseconds": 1000
+    }
+  }
 }
 ```
 
@@ -297,65 +297,65 @@ Note that a save will be triggered when an unsaved tab is closed, even if this i
 
 1. VS Code
 
-```jsonc
+```json
 {
-  "base_keymap": "VSCode",
+  "base_keymap": "VSCode"
 }
 ```
 
 2. Atom
 
-```jsonc
+```json
 {
-  "base_keymap": "Atom",
+  "base_keymap": "Atom"
 }
 ```
 
 3. JetBrains
 
-```jsonc
+```json
 {
-  "base_keymap": "JetBrains",
+  "base_keymap": "JetBrains"
 }
 ```
 
 4. None
 
-```jsonc
+```json
 {
-  "base_keymap": "None",
+  "base_keymap": "None"
 }
 ```
 
 5. Sublime Text
 
-```jsonc
+```json
 {
-  "base_keymap": "SublimeText",
+  "base_keymap": "SublimeText"
 }
 ```
 
 6. TextMate
 
-```jsonc
+```json
 {
-  "base_keymap": "TextMate",
+  "base_keymap": "TextMate"
 }
 ```
 
 7. Emacs
 
-```jsonc
+```json
 {
-  "base_keymap": "Emacs",
+  "base_keymap": "Emacs"
 }
 ```
 
 8. Minimal
 
-```jsonc
+```json
 {
-  "base_keymap": "Minimal",
+  "base_keymap": "Minimal"
 }
 ```
 
@@ -382,21 +382,21 @@ Gram supports all OpenType features that can be enabled or disabled for a given 
 
 For example, to disable font ligatures, add the following to your settings:
 
-```jsonc
+```json
 {
   "buffer_font_features": {
-    "calt": false,
-  },
+    "calt": false
+  }
 }
 ```
 
 You can also set other OpenType features, like setting `cv01` to `7`:
 
-```jsonc
+```json
 {
   "buffer_font_features": {
-    "cv01": 7,
-  },
+    "cv01": 7
+  }
 }
 ```
 
@@ -411,9 +411,9 @@ You can also set other OpenType features, like setting `cv01` to `7`:
 
 For example, to use `Nerd Font` as a fallback, add the following to your settings:
 
-```jsonc
+```json
 {
-  "buffer_font_fallbacks": ["Nerd Font"],
+  "buffer_font_fallbacks": ["Nerd Font"]
 }
 ```
 
@@ -453,7 +453,7 @@ A font size from `6` to `100` pixels (inclusive)
 - Setting: `centered_layout`
 - Default:
 
-```jsonc
+```json
 "centered_layout": {
   "left_padding": 0.2,
   "right_padding": 0.2,
@@ -499,41 +499,41 @@ Note: Dirty files (files with unsaved changes) will not be automatically closed 
 
 1. Allow all diagnostics (default):
 
-```jsonc
+```json
 {
-  "diagnostics_max_severity": "all",
+  "diagnostics_max_severity": "all"
 }
 ```
 
 2. Show only errors:
 
-```jsonc
+```json
 {
-  "diagnostics_max_severity": "error",
+  "diagnostics_max_severity": "error"
 }
 ```
 
 3. Show errors and warnings:
 
-```jsonc
+```json
 {
-  "diagnostics_max_severity": "warning",
+  "diagnostics_max_severity": "warning"
 }
 ```
 
 4. Show errors, warnings, and information:
 
-```jsonc
+```json
 {
-  "diagnostics_max_severity": "info",
+  "diagnostics_max_severity": "info"
 }
 ```
 
 5. Show all including hints:
 
-```jsonc
+```json
 {
-  "diagnostics_max_severity": "hint",
+  "diagnostics_max_severity": "hint"
 }
 ```
 
@@ -563,17 +563,17 @@ There are three options to choose from:
 
 1. Behave as a regular buffer and select the whole word (default):
 
-```jsonc
+```json
 {
-  "double_click_in_multibuffer": "select",
+  "double_click_in_multibuffer": "select"
 }
 ```
 
 2. Open the excerpt clicked as a new buffer in the new tab:
 
-```jsonc
+```json
 {
-  "double_click_in_multibuffer": "open",
+  "double_click_in_multibuffer": "open"
 }
 ```
 
@@ -599,25 +599,25 @@ For the case of "open", regular selection behavior can be achieved by holding `a
 
 1. Don't highlight the current line:
 
-```jsonc
+```json
 "current_line_highlight": "none"
 ```
 
 2. Highlight the gutter area:
 
-```jsonc
+```json
 "current_line_highlight": "gutter"
 ```
 
 3. Highlight the editor area:
 
-```jsonc
+```json
 "current_line_highlight": "line"
 ```
 
 4. Highlight the full line:
 
-```jsonc
+```json
 "current_line_highlight": "all"
 ```
 
@@ -653,25 +653,25 @@ For the case of "open", regular selection behavior can be achieved by holding `a
 
 1. A vertical bar:
 
-```jsonc
+```json
 "cursor_shape": "bar"
 ```
 
 2. A block that surrounds the following character:
 
-```jsonc
+```json
 "cursor_shape": "block"
 ```
 
 3. An underline / underscore that runs along the following character:
 
-```jsonc
+```json
 "cursor_shape": "underline"
 ```
 
 4. An box drawn around the following character:
 
-```jsonc
+```json
 "cursor_shape": "hollow"
 ```
 
@@ -681,15 +681,15 @@ For the case of "open", regular selection behavior can be achieved by holding `a
 - Setting: `gutter`
 - Default:
 
-```jsonc
+```json
 {
   "gutter": {
     "line_numbers": true,
     "runnables": true,
     "breakpoints": true,
     "folds": true,
-    "min_line_number_digits": 4,
-  },
+    "min_line_number_digits": 4
+  }
 }
 ```
 
@@ -711,19 +711,19 @@ For the case of "open", regular selection behavior can be achieved by holding `a
 
 1. Never hide the mouse cursor:
 
-```jsonc
+```json
 "hide_mouse": "never"
 ```
 
 2. Hide only when typing:
 
-```jsonc
+```json
 "hide_mouse": "on_typing"
 ```
 
 3. Hide on both typing and cursor movement:
 
-```jsonc
+```json
 "hide_mouse": "on_typing_and_movement"
 ```
 
@@ -737,25 +737,25 @@ For the case of "open", regular selection behavior can be achieved by holding `a
 
 1. Place snippets at the top of the completion list:
 
-```jsonc
+```json
 "snippet_sort_order": "top"
 ```
 
 2. Place snippets normally without any preference:
 
-```jsonc
+```json
 "snippet_sort_order": "inline"
 ```
 
 3. Place snippets at the bottom of the completion list:
 
-```jsonc
+```json
 "snippet_sort_order": "bottom"
 ```
 
 4. Do not show snippets in the completion list at all:
 
-```jsonc
+```json
 "snippet_sort_order": "none"
 ```
 
@@ -765,7 +765,7 @@ For the case of "open", regular selection behavior can be achieved by holding `a
 - Setting: `scrollbar`
 - Default:
 
-```jsonc
+```json
 "scrollbar": {
   "show": "auto",
   "cursors": true,
@@ -791,7 +791,7 @@ For the case of "open", regular selection behavior can be achieved by holding `a
 
 1. Show the scrollbar if there's important information or follow the system's configured behavior:
 
-```jsonc
+```json
 "scrollbar": {
   "show": "auto"
 }
@@ -799,7 +799,7 @@ For the case of "open", regular selection behavior can be achieved by holding `a
 
 2. Match the system's configured behavior:
 
-```jsonc
+```json
 "scrollbar": {
   "show": "system"
 }
@@ -807,7 +807,7 @@ For the case of "open", regular selection behavior can be achieved by holding `a
 
 3. Always show the scrollbar:
 
-```jsonc
+```json
 "scrollbar": {
   "show": "always"
 }
@@ -815,7 +815,7 @@ For the case of "open", regular selection behavior can be achieved by holding `a
 
 4. Never show the scrollbar:
 
-```jsonc
+```json
 "scrollbar": {
   "show": "never"
 }
@@ -881,41 +881,41 @@ Diagnostic indicators appear as colored marks showing errors, warnings, and othe
 
 1. Show all diagnostics:
 
-```jsonc
+```json
 {
-  "show_diagnostics": "all",
+  "show_diagnostics": "all"
 }
 ```
 
 2. Do not show any diagnostics:
 
-```jsonc
+```json
 {
-  "show_diagnostics": "off",
+  "show_diagnostics": "off"
 }
 ```
 
 3. Show only errors:
 
-```jsonc
+```json
 {
-  "show_diagnostics": "error",
+  "show_diagnostics": "error"
 }
 ```
 
 4. Show only errors and warnings:
 
-```jsonc
+```json
 {
-  "show_diagnostics": "warning",
+  "show_diagnostics": "warning"
 }
 ```
 
 5. Show only errors, warnings, and information:
 
-```jsonc
+```json
 {
-  "show_diagnostics": "info",
+  "show_diagnostics": "info"
 }
 ```
 
@@ -925,7 +925,7 @@ Diagnostic indicators appear as colored marks showing errors, warnings, and othe
 - Setting: `axes`
 - Default:
 
-```jsonc
+```json
 "scrollbar": {
   "axes": {
     "horizontal": true,
@@ -960,14 +960,14 @@ Diagnostic indicators appear as colored marks showing errors, warnings, and othe
 - Setting: `minimap`
 - Default:
 
-```jsonc
+```json
 {
   "minimap": {
     "show": "never",
     "thumb": "always",
     "thumb_border": "left_open",
-    "current_line_highlight": null,
-  },
+    "current_line_highlight": null
+  }
 }
 ```
 
@@ -981,25 +981,25 @@ Diagnostic indicators appear as colored marks showing errors, warnings, and othe
 
 1. Always show the minimap:
 
-```jsonc
+```json
 {
-  "show": "always",
+  "show": "always"
 }
 ```
 
 2. Show the minimap if the editor's scrollbars are visible:
 
-```jsonc
+```json
 {
-  "show": "auto",
+  "show": "auto"
 }
 ```
 
 3. Never show the minimap:
 
-```jsonc
+```json
 {
-  "show": "never",
+  "show": "never"
 }
 ```
 
@@ -1013,17 +1013,17 @@ Diagnostic indicators appear as colored marks showing errors, warnings, and othe
 
 1. Show the minimap thumb when hovering over the minimap:
 
-```jsonc
+```json
 {
-  "thumb": "hover",
+  "thumb": "hover"
 }
 ```
 
 2. Always show the minimap thumb:
 
-```jsonc
+```json
 {
-  "thumb": "always",
+  "thumb": "always"
 }
 ```
 
@@ -1037,41 +1037,41 @@ Diagnostic indicators appear as colored marks showing errors, warnings, and othe
 
 1. Display a border on all sides of the thumb:
 
-```jsonc
+```json
 {
-  "thumb_border": "full",
+  "thumb_border": "full"
 }
 ```
 
 2. Display a border on all sides except the left side:
 
-```jsonc
+```json
 {
-  "thumb_border": "left_open",
+  "thumb_border": "left_open"
 }
 ```
 
 3. Display a border on all sides except the right side:
 
-```jsonc
+```json
 {
-  "thumb_border": "right_open",
+  "thumb_border": "right_open"
 }
 ```
 
 4. Display a border only on the left side:
 
-```jsonc
+```json
 {
-  "thumb_border": "left_only",
+  "thumb_border": "left_only"
 }
 ```
 
 5. Display the thumb without any border:
 
-```jsonc
+```json
 {
-  "thumb_border": "none",
+  "thumb_border": "none"
 }
 ```
 
@@ -1085,51 +1085,51 @@ Diagnostic indicators appear as colored marks showing errors, warnings, and othe
 
 1. Inherit the editor's current line highlight setting:
 
-```jsonc
+```json
 {
   "minimap": {
-    "current_line_highlight": null,
-  },
+    "current_line_highlight": null
+  }
 }
 ```
 
 2. Highlight the current line in the minimap:
 
-```jsonc
+```json
 {
   "minimap": {
-    "current_line_highlight": "line",
-  },
+    "current_line_highlight": "line"
+  }
 }
 ```
 
 or
 
-```jsonc
+```json
 {
   "minimap": {
-    "current_line_highlight": "all",
-  },
+    "current_line_highlight": "all"
+  }
 }
 ```
 
 3. Do not highlight the current line in the minimap:
 
-```jsonc
+```json
 {
   "minimap": {
-    "current_line_highlight": "gutter",
-  },
+    "current_line_highlight": "gutter"
+  }
 }
 ```
 
 or
 
-```jsonc
+```json
 {
   "minimap": {
-    "current_line_highlight": "none",
-  },
+    "current_line_highlight": "none"
+  }
 }
 ```
 
@@ -1139,7 +1139,7 @@ or
 - Settings: `tab_bar`
 - Default:
 
-```jsonc
+```json
 "tab_bar": {
   "show": true,
   "show_nav_history_buttons": true,
@@ -1183,7 +1183,7 @@ or
 - Setting: `tabs`
 - Default:
 
-```jsonc
+```json
 "tabs": {
   "close_position": "right",
   "file_icons": false,
@@ -1204,17 +1204,17 @@ or
 
 1. Display the close button on the right:
 
-```jsonc
+```json
 {
-  "close_position": "right",
+  "close_position": "right"
 }
 ```
 
 2. Display the close button on the left:
 
-```jsonc
+```json
 {
-  "close_position": "left",
+  "close_position": "left"
 }
 ```
 
@@ -1240,25 +1240,25 @@ or
 
 1.  Activate the tab that was open previously:
 
-```jsonc
+```json
 {
-  "activate_on_close": "history",
+  "activate_on_close": "history"
 }
 ```
 
 2. Activate the right neighbour tab if present:
 
-```jsonc
+```json
 {
-  "activate_on_close": "neighbour",
+  "activate_on_close": "neighbour"
 }
 ```
 
 3. Activate the left neighbour tab if present:
 
-```jsonc
+```json
 {
-  "activate_on_close": "left_neighbour",
+  "activate_on_close": "left_neighbour"
 }
 ```
 
@@ -1272,25 +1272,25 @@ or
 
 1.  Show it just upon hovering the tab:
 
-```jsonc
+```json
 {
-  "show_close_button": "hover",
+  "show_close_button": "hover"
 }
 ```
 
 2. Show it persistently:
 
-```jsonc
+```json
 {
-  "show_close_button": "always",
+  "show_close_button": "always"
 }
 ```
 
 3. Never show it, even if hovering it:
 
-```jsonc
+```json
 {
-  "show_close_button": "hidden",
+  "show_close_button": "hidden"
 }
 ```
 
@@ -1304,25 +1304,25 @@ or
 
 1. Do not mark any files:
 
-```jsonc
+```json
 {
-  "show_diagnostics": "off",
+  "show_diagnostics": "off"
 }
 ```
 
 2. Only mark files with errors:
 
-```jsonc
+```json
 {
-  "show_diagnostics": "errors",
+  "show_diagnostics": "errors"
 }
 ```
 
 3. Mark files with errors and warnings:
 
-```jsonc
+```json
 {
-  "show_diagnostics": "all",
+  "show_diagnostics": "all"
 }
 ```
 
@@ -1342,7 +1342,7 @@ or
 - Setting: `drag_and_drop_selection`
 - Default:
 
-```jsonc
+```json
 "drag_and_drop_selection": {
   "enabled": true,
   "delay": 300
@@ -1355,7 +1355,7 @@ or
 - Setting: `toolbar`
 - Default:
 
-```jsonc
+```json
 "toolbar": {
   "breadcrumbs": true,
   "quick_actions": true,
@@ -1434,7 +1434,7 @@ Positive `integer` value between 1 and 32. Values outside of this range will be 
 - Setting: `status_bar`
 - Default:
 
-```jsonc
+```json
 "status_bar": {
   "show": true,
   "position": "bottom",
@@ -1464,7 +1464,7 @@ Some options are passed via `initialization_options` to the language server. The
 
 For example to pass the `check` option to `rust-analyzer`, use the following configuration:
 
-```jsonc
+```json
 "lsp": {
   "rust-analyzer": {
     "initialization_options": {
@@ -1478,7 +1478,7 @@ For example to pass the `check` option to `rust-analyzer`, use the following con
 
 While other options may be changed at a runtime and should be placed under `settings`:
 
-```jsonc
+```json
 "lsp": {
   "yaml-language-server": {
     "settings": {
@@ -1496,11 +1496,11 @@ While other options may be changed at a runtime and should be placed under `sett
 - Setting: `global_lsp_settings`
 - Default:
 
-```jsonc
+```json
 {
   "global_lsp_settings": {
-    "button": true,
-  },
+    "button": true
+  }
 }
 ```
 
@@ -1524,9 +1524,9 @@ While other options may be changed at a runtime and should be placed under `sett
 - Setting: `features`
 - Default:
 
-```jsonc
+```json
 {
-  "features": {},
+  "features": {}
 }
 ```
 
@@ -1540,17 +1540,17 @@ While other options may be changed at a runtime and should be placed under `sett
 
 1. `on`, enables format on save obeying `formatter` setting:
 
-```jsonc
+```json
 {
-  "format_on_save": "on",
+  "format_on_save": "on"
 }
 ```
 
 2. `off`, disables format on save:
 
-```jsonc
+```json
 {
-  "format_on_save": "off",
+  "format_on_save": "off"
 }
 ```
 
@@ -1564,22 +1564,22 @@ While other options may be changed at a runtime and should be placed under `sett
 
 1. To use the current language server, use `"language_server"`:
 
-```jsonc
+```json
 {
-  "formatter": "language_server",
+  "formatter": "language_server"
 }
 ```
 
 2. Or to use an external command, use `"external"`. Specify the name of the formatting program to run, and an array of arguments to pass to the program. The buffer's text will be passed to the program on stdin, and the formatted output should be written to stdout. For example, the following command would strip trailing spaces using [`sed(1)`](https://linux.die.net/man/1/sed):
 
-```jsonc
+```json
 {
   "formatter": {
     "external": {
       "command": "sed",
-      "arguments": ["-e", "s/ *$//"],
-    },
-  },
+      "arguments": ["-e", "s/ *$//"]
+    }
+  }
 }
 ```
 
@@ -1587,7 +1587,7 @@ While other options may be changed at a runtime and should be placed under `sett
 
 WARNING: `{buffer_path}` should not be used to direct your formatter to read from a filename. Your formatter should only read from standard input and should not read or write files directly.
 
-```jsonc
+```json
   "formatter": {
     "external": {
       "command": "prettier",
@@ -1598,30 +1598,30 @@ WARNING: `{buffer_path}` should not be used to direct your formatter to read fro
 
 4. Or to use code actions provided by the connected language servers, use `"code_actions"`:
 
-```jsonc
+```json
 {
   "formatter": [
     // Use ESLint's --fix:
     { "code_action": "source.fixAll.eslint" },
     // Organize imports on save:
-    { "code_action": "source.organizeImports" },
-  ],
+    { "code_action": "source.organizeImports" }
+  ]
 }
 ```
 
 5. Or to use multiple formatters consecutively, use an array of formatters:
 
-```jsonc
+```json
 {
   "formatter": [
     { "language_server": { "name": "rust-analyzer" } },
     {
       "external": {
         "command": "sed",
-        "arguments": ["-e", "s/ *$//"],
-      },
-    },
-  ],
+        "arguments": ["-e", "s/ *$//"]
+      }
+    }
+  ]
 }
 ```
 
@@ -1664,7 +1664,7 @@ The result is still `)))` and not `))))))`, which is what it would be by default
 - Description: Files or globs of files that will be excluded by Gram entirely. They will be skipped during file scans, file searches, and not be displayed in the project file tree. Overrides `file_scan_inclusions`.
 - Default:
 
-```jsonc
+```json
 "file_scan_exclusions": [
   "**/.git",
   "**/.svn",
@@ -1686,7 +1686,7 @@ Note, specifying `file_scan_exclusions` in settings.jsonc will override the defa
 - Description: Files or globs of files that will be included by Gram, even when ignored by git. This is useful for files that are not tracked by git, but are still important to your project. Note that globs that are overly broad can slow down Gram's file scanning. `file_scan_exclusions` takes precedence over these inclusions.
 - Default:
 
-```jsonc
+```json
 "file_scan_inclusions": [".env*"],
 ```
 
@@ -1696,7 +1696,7 @@ Note, specifying `file_scan_exclusions` in settings.jsonc will override the defa
 - Description: Configure how Gram selects a language for a file based on its filename or extension. Supports glob entries.
 - Default:
 
-```jsonc
+```json
 "file_types": {
   "Shell Script": [".env.*"]
 }
@@ -1706,13 +1706,13 @@ Note, specifying `file_scan_exclusions` in settings.jsonc will override the defa
 
 To interpret all `.c` files as C++, files called `MyLockFile` as TOML and files starting with `Dockerfile` as Dockerfile:
 
-```jsonc
+```json
 {
   "file_types": {
     "C++": ["c"],
     "TOML": ["MyLockFile"],
-    "Dockerfile": ["Dockerfile*"],
-  },
+    "Dockerfile": ["Dockerfile*"]
+  }
 }
 ```
 
@@ -1722,17 +1722,17 @@ To interpret all `.c` files as C++, files called `MyLockFile` as TOML and files 
 - Setting: `diagnostics`
 - Default:
 
-```jsonc
+```json
 {
   "diagnostics": {
     "include_warnings": true,
     "inline": {
-      "enabled": false,
+      "enabled": false
     },
     "update_with_cursor": false,
     "primary_only": false,
-    "use_rendered": false,
-  },
+    "use_rendered": false
+  }
 }
 ```
 
@@ -1742,7 +1742,7 @@ To interpret all `.c` files as C++, files called `MyLockFile` as TOML and files 
 - Setting: `inline`
 - Default:
 
-```jsonc
+```json
 {
   "diagnostics": {
     "inline": {
@@ -1750,9 +1750,9 @@ To interpret all `.c` files as C++, files called `MyLockFile` as TOML and files 
       "update_debounce_ms": 150,
       "padding": 4,
       "min_column": 0,
-      "max_severity": null,
-    },
-  },
+      "max_severity": null
+    }
+  }
 }
 ```
 
@@ -1760,65 +1760,65 @@ To interpret all `.c` files as C++, files called `MyLockFile` as TOML and files 
 
 1. Enable inline diagnostics.
 
-```jsonc
+```json
 {
   "diagnostics": {
     "inline": {
-      "enabled": true,
-    },
-  },
+      "enabled": true
+    }
+  }
 }
 ```
 
 2. Delay diagnostic updates until some time after the last diagnostic update.
 
-```jsonc
+```json
 {
   "diagnostics": {
     "inline": {
       "enabled": true,
-      "update_debounce_ms": 150,
-    },
-  },
+      "update_debounce_ms": 150
+    }
+  }
 }
 ```
 
 3. Set padding between the end of the source line and the start of the diagnostic.
 
-```jsonc
+```json
 {
   "diagnostics": {
     "inline": {
       "enabled": true,
-      "padding": 4,
-    },
-  },
+      "padding": 4
+    }
+  }
 }
 ```
 
 4. Horizontally align inline diagnostics at the given column.
 
-```jsonc
+```json
 {
   "diagnostics": {
     "inline": {
       "enabled": true,
-      "min_column": 80,
-    },
-  },
+      "min_column": 80
+    }
+  }
 }
 ```
 
 5. Show only warning and error diagnostics.
 
-```jsonc
+```json
 {
   "diagnostics": {
     "inline": {
       "enabled": true,
-      "max_severity": "warning",
-    },
-  },
+      "max_severity": "warning"
+    }
+  }
 }
 ```
 
@@ -1828,18 +1828,18 @@ To interpret all `.c` files as C++, files called `MyLockFile` as TOML and files 
 - Setting: `git`
 - Default:
 
-```jsonc
+```json
 {
   "git": {
     "git_gutter": "tracked_files",
     "inline_blame": {
-      "enabled": true,
+      "enabled": true
     },
     "branch_picker": {
-      "show_author_name": true,
+      "show_author_name": true
     },
-    "hunk_style": "staged_hollow",
-  },
+    "hunk_style": "staged_hollow"
+  }
 }
 ```
 
@@ -1853,21 +1853,21 @@ To interpret all `.c` files as C++, files called `MyLockFile` as TOML and files 
 
 1. Show git gutter in tracked files
 
-```jsonc
+```json
 {
   "git": {
-    "git_gutter": "tracked_files",
-  },
+    "git_gutter": "tracked_files"
+  }
 }
 ```
 
 2. Hide git gutter
 
-```jsonc
+```json
 {
   "git": {
-    "git_gutter": "hide",
-  },
+    "git_gutter": "hide"
+  }
 }
 ```
 
@@ -1883,11 +1883,11 @@ To interpret all `.c` files as C++, files called `MyLockFile` as TOML and files 
 
 Example:
 
-```jsonc
+```json
 {
   "git": {
-    "gutter_debounce": 100,
-  },
+    "gutter_debounce": 100
+  }
 }
 ```
 
@@ -1897,13 +1897,13 @@ Example:
 - Setting: `inline_blame`
 - Default:
 
-```jsonc
+```json
 {
   "git": {
     "inline_blame": {
-      "enabled": true,
-    },
-  },
+      "enabled": true
+    }
+  }
 }
 ```
 
@@ -1911,61 +1911,61 @@ Example:
 
 1. Disable inline git blame:
 
-```jsonc
+```json
 {
   "git": {
     "inline_blame": {
-      "enabled": false,
-    },
-  },
+      "enabled": false
+    }
+  }
 }
 ```
 
 2. Only show inline git blame after a delay (that starts after cursor stops moving):
 
-```jsonc
+```json
 {
   "git": {
     "inline_blame": {
-      "delay_ms": 500,
-    },
-  },
+      "delay_ms": 500
+    }
+  }
 }
 ```
 
 3. Show a commit summary next to the commit date and author:
 
-```jsonc
+```json
 {
   "git": {
     "inline_blame": {
-      "show_commit_summary": true,
-    },
-  },
+      "show_commit_summary": true
+    }
+  }
 }
 ```
 
 4. Use this as the minimum column at which to display inline blame information:
 
-```jsonc
+```json
 {
   "git": {
     "inline_blame": {
-      "min_column": 80,
-    },
-  },
+      "min_column": 80
+    }
+  }
 }
 ```
 
 5. Set the padding between the end of the line and the inline blame hint, in ems:
 
-```jsonc
+```json
 {
   "git": {
     "inline_blame": {
-      "padding": 10,
-    },
-  },
+      "padding": 10
+    }
+  }
 }
 ```
 
@@ -1975,13 +1975,13 @@ Example:
 - Setting: `branch_picker`
 - Default:
 
-```jsonc
+```json
 {
   "git": {
     "branch_picker": {
-      "show_author_name": false,
-    },
-  },
+      "show_author_name": false
+    }
+  }
 }
 ```
 
@@ -1989,13 +1989,13 @@ Example:
 
 1. Show the author name in the branch picker:
 
-```jsonc
+```json
 {
   "git": {
     "branch_picker": {
-      "show_author_name": true,
-    },
-  },
+      "show_author_name": true
+    }
+  }
 }
 ```
 
@@ -2005,11 +2005,11 @@ Example:
 - Setting: `hunk_style`
 - Default:
 
-```jsonc
+```json
 {
   "git": {
-    "hunk_style": "staged_hollow",
-  },
+    "hunk_style": "staged_hollow"
+  }
 }
 ```
 
@@ -2017,21 +2017,21 @@ Example:
 
 1. Show the staged hunks faded out and with a border:
 
-```jsonc
+```json
 {
   "git": {
-    "hunk_style": "staged_hollow",
-  },
+    "hunk_style": "staged_hollow"
+  }
 }
 ```
 
 2. Show unstaged hunks faded out and with a border:
 
-```jsonc
+```json
 {
   "git": {
-    "hunk_style": "unstaged_hollow",
-  },
+    "hunk_style": "unstaged_hollow"
+  }
 }
 ```
 
@@ -2045,17 +2045,17 @@ Example:
 
 1. Do nothing:
 
-```jsonc
+```json
 {
-  "go_to_definition_fallback": "none",
+  "go_to_definition_fallback": "none"
 }
 ```
 
 2. Find references for the same symbol (default):
 
-```jsonc
+```json
 {
-  "go_to_definition_fallback": "find_all_references",
+  "go_to_definition_fallback": "find_all_references"
 }
 ```
 
@@ -2085,15 +2085,15 @@ Example:
 - Setting: `indent_guides`
 - Default:
 
-```jsonc
+```json
 {
   "indent_guides": {
     "enabled": true,
     "line_width": 1,
     "active_line_width": 1,
     "coloring": "fixed",
-    "background_coloring": "disabled",
-  },
+    "background_coloring": "disabled"
+  }
 }
 ```
 
@@ -2101,50 +2101,50 @@ Example:
 
 1. Disable indent guides
 
-```jsonc
+```json
 {
   "indent_guides": {
-    "enabled": false,
-  },
+    "enabled": false
+  }
 }
 ```
 
 2. Enable indent guides for a specific language.
 
-```jsonc
+```json
 {
   "languages": {
     "Python": {
       "indent_guides": {
-        "enabled": true,
-      },
-    },
-  },
+        "enabled": true
+      }
+    }
+  }
 }
 ```
 
 3. Enable indent aware coloring ("rainbow indentation").
    The colors that are used for different indentation levels are defined in the theme (theme key: `accents`). They can be customized by using theme overrides.
 
-```jsonc
+```json
 {
   "indent_guides": {
     "enabled": true,
-    "coloring": "indent_aware",
-  },
+    "coloring": "indent_aware"
+  }
 }
 ```
 
 4. Enable indent aware background coloring ("rainbow indentation").
    The colors that are used for different indentation levels are defined in the theme (theme key: `accents`). They can be customized by using theme overrides.
 
-```jsonc
+```json
 {
   "indent_guides": {
     "enabled": true,
     "coloring": "indent_aware",
-    "background_coloring": "indent_aware",
-  },
+    "background_coloring": "indent_aware"
+  }
 }
 ```
 
@@ -2180,7 +2180,7 @@ Example:
 - Setting: `icon_theme`
 - Default:
 
-```jsonc
+```json
 "icon_theme": {
   "mode": "system",
   "dark": "Gram (Default)",
@@ -2198,25 +2198,25 @@ Example:
 
 1. Set the icon theme to dark mode
 
-```jsonc
+```json
 {
-  "mode": "dark",
+  "mode": "dark"
 }
 ```
 
 2. Set the icon theme to light mode
 
-```jsonc
+```json
 {
-  "mode": "light",
+  "mode": "light"
 }
 ```
 
 3. Set the icon theme to system mode
 
-```jsonc
+```json
 {
-  "mode": "system",
+  "mode": "system"
 }
 ```
 
@@ -2246,11 +2246,11 @@ Run the {#action icon_theme_selector::Toggle} action in the command palette to s
 - Setting: `image_viewer`
 - Default:
 
-```jsonc
+```json
 {
   "image_viewer": {
-    "unit": "binary",
-  },
+    "unit": "binary"
+  }
 }
 ```
 
@@ -2266,21 +2266,21 @@ Run the {#action icon_theme_selector::Toggle} action in the command palette to s
 
 1. Use binary units (KiB, MiB):
 
-```jsonc
+```json
 {
   "image_viewer": {
-    "unit": "binary",
-  },
+    "unit": "binary"
+  }
 }
 ```
 
 2. Use decimal units (KB, MB):
 
-```jsonc
+```json
 {
   "image_viewer": {
-    "unit": "decimal",
-  },
+    "unit": "decimal"
+  }
 }
 ```
 
@@ -2290,7 +2290,7 @@ Run the {#action icon_theme_selector::Toggle} action in the command palette to s
 - Setting: `inlay_hints`
 - Default:
 
-```jsonc
+```json
 "inlay_hints": {
   "enabled": false,
   "show_type_hints": true,
@@ -2323,7 +2323,7 @@ Settings-related hint updates are not debounced.
 
 All possible config values for `toggle_on_modifiers_press` are:
 
-```jsonc
+```json
 "inlay_hints": {
   "toggle_on_modifiers_press": {
     "control": true,
@@ -2343,7 +2343,7 @@ Unspecified values have a `false` value, hints won't be toggled if all the modif
 - Setting: `journal`
 - Default:
 
-```jsonc
+```json
 "journal": {
   "path": "~",
   "hour_format": "hour12"
@@ -2371,17 +2371,17 @@ Unspecified values have a `false` value, hints won't be toggled if all the modif
 
 1. 12-hour format:
 
-```jsonc
+```json
 {
-  "hour_format": "hour12",
+  "hour_format": "hour12"
 }
 ```
 
 2. 24-hour format:
 
-```jsonc
+```json
 {
-  "hour_format": "hour24",
+  "hour_format": "hour24"
 }
 ```
 
@@ -2391,11 +2391,11 @@ Unspecified values have a `false` value, hints won't be toggled if all the modif
 - Setting: `jsx_tag_auto_close`
 - Default:
 
-```jsonc
+```json
 {
   "jsx_tag_auto_close": {
-    "enabled": true,
-  },
+    "enabled": true
+  }
 }
 ```
 
@@ -2413,7 +2413,7 @@ Unspecified values have a `false` value, hints won't be toggled if all the modif
 
 To override settings for a language, add an entry for that languages name to the `languages` value. Example:
 
-```jsonc
+```json
 "languages": {
   "C": {
     "format_on_save": "off",
@@ -2454,17 +2454,17 @@ These values take in the same options as the root-level settings with the same n
 
 1. Short format:
 
-```jsonc
+```json
 {
-  "line_indicator_format": "short",
+  "line_indicator_format": "short"
 }
 ```
 
 2. Long format:
 
-```jsonc
+```json
 {
-  "line_indicator_format": "long",
+  "line_indicator_format": "long"
 }
 ```
 
@@ -2518,17 +2518,17 @@ Positive `integer` values or `null` for unlimited tabs
 
 1. Maps to `Alt` on Linux and Windows and to `Option` on macOS:
 
-```jsonc
+```json
 {
-  "multi_cursor_modifier": "alt",
+  "multi_cursor_modifier": "alt"
 }
 ```
 
 2. Maps `Control` on Linux and Windows and to `Command` on macOS:
 
-```jsonc
+```json
 {
-  "multi_cursor_modifier": "cmd_or_ctrl", // alias: "cmd", "ctrl"
+  "multi_cursor_modifier": "cmd_or_ctrl" // alias: "cmd", "ctrl"
 }
 ```
 
@@ -2538,13 +2538,13 @@ Positive `integer` values or `null` for unlimited tabs
 - Setting: `node`
 - Default:
 
-```jsonc
+```json
 {
   "node": {
     "ignore_system_version": false,
     "path": null,
-    "npm_path": null,
-  },
+    "npm_path": null
+  }
 }
 ```
 
@@ -2579,17 +2579,17 @@ By default no proxy will be used, or Gram will attempt to retrieve proxy setting
 
 For example, to set an `http` proxy, add the following to your settings:
 
-```jsonc
+```json
 {
-  "proxy": "http://127.0.0.1:10809",
+  "proxy": "http://127.0.0.1:10809"
 }
 ```
 
 Or to set a `socks5` proxy:
 
-```jsonc
+```json
 {
-  "proxy": "socks5h://localhost:10808",
+  "proxy": "socks5h://localhost:10808"
 }
 ```
 
@@ -2605,17 +2605,17 @@ If you wish to exclude certain hosts from using the proxy, set the `NO_PROXY` en
 
 1. Use platform default behavior:
 
-```jsonc
+```json
 {
-  "on_last_window_closed": "platform_default",
+  "on_last_window_closed": "platform_default"
 }
 ```
 
 2. Always quit the application:
 
-```jsonc
+```json
 {
-  "on_last_window_closed": "quit_app",
+  "on_last_window_closed": "quit_app"
 }
 ```
 
@@ -2629,15 +2629,15 @@ If you wish to exclude certain hosts from using the proxy, set the `NO_PROXY` en
 
 Configuration object for defining settings profiles. Example:
 
-```jsonc
+```json
 {
   "profiles": {
     "presentation": {
       "buffer_font_size": 20,
       "ui_font_size": 18,
-      "theme": "One Light",
-    },
-  },
+      "theme": "One Light"
+    }
+  }
 }
 ```
 
@@ -2656,7 +2656,7 @@ Configuration object for defining settings profiles. Example:
 - Setting: `preview_tabs`
 - Default:
 
-```jsonc
+```json
 "preview_tabs": {
   "enabled": true,
   "enable_preview_from_project_panel": true,
@@ -2758,17 +2758,17 @@ Configuration object for defining settings profiles. Example:
 
 1. Split upward:
 
-```jsonc
+```json
 {
-  "pane_split_direction_horizontal": "up",
+  "pane_split_direction_horizontal": "up"
 }
 ```
 
 2. Split downward:
 
-```jsonc
+```json
 {
-  "pane_split_direction_horizontal": "down",
+  "pane_split_direction_horizontal": "down"
 }
 ```
 
@@ -2782,17 +2782,17 @@ Configuration object for defining settings profiles. Example:
 
 1. Split to the left:
 
-```jsonc
+```json
 {
-  "pane_split_direction_vertical": "left",
+  "pane_split_direction_vertical": "left"
 }
 ```
 
 2. Split to the right:
 
-```jsonc
+```json
 {
-  "pane_split_direction_vertical": "right",
+  "pane_split_direction_vertical": "right"
 }
 ```
 
@@ -2856,25 +2856,25 @@ List of `string` glob patterns
 
 1. Show relative line numbers in the gutter whilst counting wrapped lines as one line:
 
-```jsonc
+```json
 {
-  "relative_line_numbers": "enabled",
+  "relative_line_numbers": "enabled"
 }
 ```
 
 2. Show relative line numbers in the gutter, including wrapped lines in the counting:
 
-```jsonc
+```json
 {
-  "relative_line_numbers": "wrapped",
+  "relative_line_numbers": "wrapped"
 }
 ```
 
 2. Do not use relative line numbers:
 
-```jsonc
+```json
 {
-  "relative_line_numbers": "disabled",
+  "relative_line_numbers": "disabled"
 }
 ```
 
@@ -2922,33 +2922,33 @@ List of strings containing any combination of:
 
 1. Restore all workspaces that were open when quitting Gram:
 
-```jsonc
+```json
 {
-  "restore_on_startup": "last_session",
+  "restore_on_startup": "last_session"
 }
 ```
 
 2. Restore the workspace that was closed last:
 
-```jsonc
+```json
 {
-  "restore_on_startup": "last_workspace",
+  "restore_on_startup": "last_workspace"
 }
 ```
 
 3. Always start with an empty editor:
 
-```jsonc
+```json
 {
-  "restore_on_startup": "empty_tab",
+  "restore_on_startup": "empty_tab"
 }
 ```
 
 4. Always start with the welcome launchpad:
 
-```jsonc
+```json
 {
-  "restore_on_startup": "launchpad",
+  "restore_on_startup": "launchpad"
 }
 ```
 
@@ -2962,25 +2962,25 @@ List of strings containing any combination of:
 
 1. Scroll one page beyond the last line by one page:
 
-```jsonc
+```json
 {
-  "scroll_beyond_last_line": "one_page",
+  "scroll_beyond_last_line": "one_page"
 }
 ```
 
 2. The editor will scroll beyond the last line by the same amount of lines as `vertical_scroll_margin`:
 
-```jsonc
+```json
 {
-  "scroll_beyond_last_line": "vertical_scroll_margin",
+  "scroll_beyond_last_line": "vertical_scroll_margin"
 }
 ```
 
 3. The editor will not scroll beyond the last line:
 
-```jsonc
+```json
 {
-  "scroll_beyond_last_line": "off",
+  "scroll_beyond_last_line": "off"
 }
 ```
 
@@ -3034,7 +3034,7 @@ Non-negative `integer` values
 - Setting: `search`
 - Default:
 
-```jsonc
+```json
 "search": {
   "button": true,
   "whole_word": false,
@@ -3129,15 +3129,15 @@ Examples:
 - Setting: `completions`
 - Default:
 
-```jsonc
+```json
 {
   "completions": {
     "words": "fallback",
     "words_min_length": 3,
     "lsp": true,
     "lsp_fetch_timeout_ms": 0,
-    "lsp_insert_mode": "replace_suffix",
-  },
+    "lsp_insert_mode": "replace_suffix"
+  }
 }
 ```
 
@@ -3236,12 +3236,12 @@ Positive integer values
 - Setting: `whitespace_map`
 - Default:
 
-```jsonc
+```json
 {
   "whitespace_map": {
     "space": "•",
-    "tab": "→",
-  },
+    "tab": "→"
+  }
 }
 ```
 
@@ -3335,13 +3335,13 @@ List of `integer` column numbers
 - Setting: `tasks`
 - Default:
 
-```jsonc
+```json
 {
   "tasks": {
     "variables": {},
     "enabled": true,
-    "prefer_lsp": false,
-  },
+    "prefer_lsp": false
+  }
 }
 ```
 
@@ -3367,7 +3367,7 @@ List of `integer` column numbers
 - Setting: `terminal`
 - Default:
 
-```jsonc
+```json
 {
   "terminal": {
     "alternate_scroll": "off",
@@ -3380,8 +3380,8 @@ List of `integer` column numbers
     "detect_venv": {
       "on": {
         "directories": [".env", "env", ".venv", "venv"],
-        "activate_script": "default",
-      },
+        "activate_script": "default"
+      }
     },
     "env": {},
     "font_family": null,
@@ -3394,13 +3394,13 @@ List of `integer` column numbers
     "shell": "system",
     "scroll_multiplier": 3.0,
     "toolbar": {
-      "breadcrumbs": false,
+      "breadcrumbs": false
     },
     "working_directory": "current_project_directory",
     "scrollbar": {
-      "show": null,
-    },
-  },
+      "show": null
+    }
+  }
 }
 ```
 
@@ -3424,21 +3424,21 @@ List of `integer` column numbers
 
 1. Default alternate scroll mode to off
 
-```jsonc
+```json
 {
   "terminal": {
-    "alternate_scroll": "off",
-  },
+    "alternate_scroll": "off"
+  }
 }
 ```
 
 2. Default alternate scroll mode to on
 
-```jsonc
+```json
 {
   "terminal": {
-    "alternate_scroll": "on",
-  },
+    "alternate_scroll": "on"
+  }
 }
 ```
 
@@ -3452,31 +3452,31 @@ List of `integer` column numbers
 
 1. Never blink the cursor, ignore the terminal mode
 
-```jsonc
+```json
 {
   "terminal": {
-    "blinking": "off",
-  },
+    "blinking": "off"
+  }
 }
 ```
 
 2. Default the cursor blink to off, but allow the terminal to turn blinking on
 
-```jsonc
+```json
 {
   "terminal": {
-    "blinking": "terminal_controlled",
-  },
+    "blinking": "terminal_controlled"
+  }
 }
 ```
 
 3. Always blink the cursor, ignore the terminal mode
 
-```jsonc
+```json
 {
   "terminal": {
-    "blinking": "on",
-  },
+    "blinking": "on"
+  }
 }
 ```
 
@@ -3492,11 +3492,11 @@ List of `integer` column numbers
 
 **Example**
 
-```jsonc
+```json
 {
   "terminal": {
-    "copy_on_select": true,
-  },
+    "copy_on_select": true
+  }
 }
 ```
 
@@ -3510,41 +3510,41 @@ List of `integer` column numbers
 
 1. A block that surrounds the following character
 
-```jsonc
+```json
 {
   "terminal": {
-    "cursor_shape": "block",
-  },
+    "cursor_shape": "block"
+  }
 }
 ```
 
 2. A vertical bar
 
-```jsonc
+```json
 {
   "terminal": {
-    "cursor_shape": "bar",
-  },
+    "cursor_shape": "bar"
+  }
 }
 ```
 
 3. An underline / underscore that runs along the following character
 
-```jsonc
+```json
 {
   "terminal": {
-    "cursor_shape": "underline",
-  },
+    "cursor_shape": "underline"
+  }
 }
 ```
 
 4. A box drawn around the following character
 
-```jsonc
+```json
 {
   "terminal": {
-    "cursor_shape": "hollow",
-  },
+    "cursor_shape": "hollow"
+  }
 }
 ```
 
@@ -3560,11 +3560,11 @@ List of `integer` column numbers
 
 **Example**
 
-```jsonc
+```json
 {
   "terminal": {
-    "keep_selection_on_copy": false,
-  },
+    "keep_selection_on_copy": false
+  }
 }
 ```
 
@@ -3576,14 +3576,14 @@ List of `integer` column numbers
 
 **Example**
 
-```jsonc
+```json
 {
   "terminal": {
     "env": {
       "GRAM": "1",
-      "KEY": "value1:value2",
-    },
-  },
+      "KEY": "value1:value2"
+    }
+  }
 }
 ```
 
@@ -3597,11 +3597,11 @@ List of `integer` column numbers
 
 `integer` values
 
-```jsonc
+```json
 {
   "terminal": {
-    "font_size": 15,
-  },
+    "font_size": 15
+  }
 }
 ```
 
@@ -3615,11 +3615,11 @@ List of `integer` column numbers
 
 The name of any font family installed on the user's system
 
-```jsonc
+```json
 {
   "terminal": {
-    "font_family": "Berkeley Mono",
-  },
+    "font_family": "Berkeley Mono"
+  }
 }
 ```
 
@@ -3634,14 +3634,14 @@ The name of any font family installed on the user's system
 
 See Buffer Font Features
 
-```jsonc
+```json
 {
   "terminal": {
     "font_features": {
-      "calt": false,
+      "calt": false
       // See Buffer Font Features for more features
-    },
-  },
+    }
+  }
 }
 ```
 
@@ -3655,33 +3655,33 @@ See Buffer Font Features
 
 1. Use a line height that's `comfortable` for reading, 1.618.
 
-```jsonc
+```json
 {
   "terminal": {
-    "line_height": "comfortable",
-  },
+    "line_height": "comfortable"
+  }
 }
 ```
 
 2. Use a `standard` line height, 1.3. This option is useful for TUIs, particularly if they use box characters. (default)
 
-```jsonc
+```json
 {
   "terminal": {
-    "line_height": "standard",
-  },
+    "line_height": "standard"
+  }
 }
 ```
 
 3.  Use a custom line height.
 
-```jsonc
+```json
 {
   "terminal": {
     "line_height": {
-      "custom": 2,
-    },
-  },
+      "custom": 2
+    }
+  }
 }
 ```
 
@@ -3701,11 +3701,11 @@ See Buffer Font Features
 - `75`: Minimum for body text
 - `90`: Preferred for body text
 
-```jsonc
+```json
 {
   "terminal": {
-    "minimum_contrast": 45,
-  },
+    "minimum_contrast": 45
+  }
 }
 ```
 
@@ -3719,11 +3719,11 @@ See Buffer Font Features
 
 `boolean` values
 
-```jsonc
+```json
 {
   "terminal": {
-    "option_as_meta": true,
-  },
+    "option_as_meta": true
+  }
 }
 ```
 
@@ -3737,38 +3737,38 @@ See Buffer Font Features
 
 1. Use the system's default terminal configuration (usually the `/etc/passwd` file).
 
-```jsonc
+```json
 {
   "terminal": {
-    "shell": "system",
-  },
+    "shell": "system"
+  }
 }
 ```
 
 2. A program to launch:
 
-```jsonc
+```json
 {
   "terminal": {
     "shell": {
-      "program": "sh",
-    },
-  },
+      "program": "sh"
+    }
+  }
 }
 ```
 
 3. A program with arguments:
 
-```jsonc
+```json
 {
   "terminal": {
     "shell": {
       "with_arguments": {
         "program": "/bin/bash",
-        "args": ["--login"],
-      },
-    },
-  },
+        "args": ["--login"]
+      }
+    }
+  }
 }
 ```
 
@@ -3778,7 +3778,7 @@ See Buffer Font Features
 - Setting: `detect_venv`
 - Default:
 
-```jsonc
+```json
 {
   "terminal": {
     "detect_venv": {
@@ -3788,20 +3788,20 @@ See Buffer Font Features
         // in your project's settings, rather than globally.
         "directories": [".env", "env", ".venv", "venv"],
         // Can also be `csh`, `fish`, and `nushell`
-        "activate_script": "default",
-      },
-    },
-  },
+        "activate_script": "default"
+      }
+    }
+  }
 }
 ```
 
 Disable with:
 
-```jsonc
+```json
 {
   "terminal": {
-    "detect_venv": "off",
-  },
+    "detect_venv": "off"
+  }
 }
 ```
 
@@ -3831,13 +3831,13 @@ Positive floating point values. Values less than or equal to 0 will be clamped t
 - Setting: `toolbar`
 - Default:
 
-```jsonc
+```json
 {
   "terminal": {
     "toolbar": {
-      "breadcrumbs": false,
-    },
-  },
+      "breadcrumbs": false
+    }
+  }
 }
 ```
 
@@ -3861,11 +3861,11 @@ Example command to set the title: `echo -e "\e]2;New Title\007";`
 
 `boolean` values
 
-```jsonc
+```json
 {
   "terminal": {
-    "button": false,
-  },
+    "button": false
+  }
 }
 ```
 
@@ -3879,45 +3879,45 @@ Example command to set the title: `echo -e "\e]2;New Title\007";`
 
 1. Use the current file's project directory. Fallback to the first project directory strategy if unsuccessful.
 
-```jsonc
+```json
 {
   "terminal": {
-    "working_directory": "current_project_directory",
-  },
+    "working_directory": "current_project_directory"
+  }
 }
 ```
 
 2. Use the first project in this workspace's directory. Fallback to using this platform's home directory.
 
-```jsonc
+```json
 {
   "terminal": {
-    "working_directory": "first_project_directory",
-  },
+    "working_directory": "first_project_directory"
+  }
 }
 ```
 
 3. Always use this platform's home directory if it can be found.
 
-```jsonc
+```json
 {
   "terminal": {
-    "working_directory": "always_home",
-  },
+    "working_directory": "always_home"
+  }
 }
 ```
 
 4. Always use a specific directory. This value will be shell expanded. If this path is not a valid directory the terminal will default to this platform's home directory.
 
-```jsonc
+```json
 {
   "terminal": {
     "working_directory": {
       "always": {
-        "directory": "~/gram/projects/",
-      },
-    },
-  },
+        "directory": "~/gram/projects/"
+      }
+    }
+  }
 }
 ```
 
@@ -3927,7 +3927,7 @@ Example command to set the title: `echo -e "\e]2;New Title\007";`
 - Setting: `path_hyperlink_regexes`
 - Default:
 
-```jsonc
+```json
 {
   "terminal": {
     "path_hyperlink_regexes": [
@@ -3955,10 +3955,10 @@ Example command to set the title: `echo -e "\e]2;New Title\007";`
         "# which may be followed by trailing punctuation",
         "[.,:)}\\]>]*",
         "# and always includes trailing whitespace or end of line",
-        "([ ]+|$)",
-      ],
-    ],
-  },
+        "([ ]+|$)"
+      ]
+    ]
+  }
 }
 ```
 
@@ -3974,7 +3974,7 @@ Example command to set the title: `echo -e "\e]2;New Title\007";`
 - Setting: `repl`
 - Default:
 
-```jsonc
+```json
 "repl": {
   // Maximum number of columns to keep in REPL's scrollback buffer.
   // Clamped with [20, 512] range.
@@ -3997,7 +3997,7 @@ Example command to set the title: `echo -e "\e]2;New Title\007";`
 - Setting: `theme`
 - Default:
 
-```jsonc
+```json
 "theme": {
   "mode": "system",
   "dark": "One Dark",
@@ -4015,25 +4015,25 @@ Example command to set the title: `echo -e "\e]2;New Title\007";`
 
 1. Set the theme to dark mode
 
-```jsonc
+```json
 {
-  "mode": "dark",
+  "mode": "dark"
 }
 ```
 
 2. Set the theme to light mode
 
-```jsonc
+```json
 {
-  "mode": "light",
+  "mode": "light"
 }
 ```
 
 3. Set the theme to system mode
 
-```jsonc
+```json
 {
-  "mode": "system",
+  "mode": "system"
 }
 ```
 
@@ -4063,7 +4063,7 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 - Setting: `title_bar`
 - Default:
 
-```jsonc
+```json
 "title_bar": {
   "show_branch_icon": false,
   "show_branch_name": true,
@@ -4099,25 +4099,25 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 
 1. Use platform default behavior:
 
-```jsonc
+```json
 {
-  "when_closing_with_no_tabs": "platform_default",
+  "when_closing_with_no_tabs": "platform_default"
 }
 ```
 
 2. Always close the window:
 
-```jsonc
+```json
 {
-  "when_closing_with_no_tabs": "close_window",
+  "when_closing_with_no_tabs": "close_window"
 }
 ```
 
 3. Never close the window:
 
-```jsonc
+```json
 {
-  "when_closing_with_no_tabs": "keep_window_open",
+  "when_closing_with_no_tabs": "keep_window_open"
 }
 ```
 
@@ -4127,7 +4127,7 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 - Setting: `project_panel`
 - Default:
 
-```jsonc
+```json
 {
   "project_panel": {
     "button": true,
@@ -4142,12 +4142,12 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
     "auto_fold_dirs": true,
     "drag_and_drop": true,
     "scrollbar": {
-      "show": null,
+      "show": null
     },
     "sticky_scroll": true,
     "show_diagnostics": "all",
     "indent_guides": {
-      "show": "always",
+      "show": "always"
     },
     "sort_mode": "directories_first",
     "hide_root": false,
@@ -4156,9 +4156,9 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
     "auto_open": {
       "on_create": true,
       "on_paste": true,
-      "on_drop": true,
-    },
-  },
+      "on_drop": true
+    }
+  }
 }
 ```
 
@@ -4172,17 +4172,17 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 
 1. Default dock position to left
 
-```jsonc
+```json
 {
-  "dock": "left",
+  "dock": "left"
 }
 ```
 
 2. Default dock position to right
 
-```jsonc
+```json
 {
-  "dock": "right",
+  "dock": "right"
 }
 ```
 
@@ -4196,17 +4196,17 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 
 1. Comfortable entry spacing
 
-```jsonc
+```json
 {
-  "entry_spacing": "comfortable",
+  "entry_spacing": "comfortable"
 }
 ```
 
 2. Standard entry spacing
 
-```jsonc
+```json
 {
-  "entry_spacing": "standard",
+  "entry_spacing": "standard"
 }
 ```
 
@@ -4220,17 +4220,17 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 
 1. Default enable git status
 
-```jsonc
+```json
 {
-  "git_status": true,
+  "git_status": true
 }
 ```
 
 2. Default disable git status
 
-```jsonc
+```json
 {
-  "git_status": false,
+  "git_status": false
 }
 ```
 
@@ -4254,17 +4254,17 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 
 1. Enable auto reveal entries
 
-```jsonc
+```json
 {
-  "auto_reveal_entries": true,
+  "auto_reveal_entries": true
 }
 ```
 
 2. Disable auto reveal entries
 
-```jsonc
+```json
 {
-  "auto_reveal_entries": false,
+  "auto_reveal_entries": false
 }
 ```
 
@@ -4278,17 +4278,17 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 
 1. Enable auto fold dirs
 
-```jsonc
+```json
 {
-  "auto_fold_dirs": true,
+  "auto_fold_dirs": true
 }
 ```
 
 2. Disable auto fold dirs
 
-```jsonc
+```json
 {
-  "auto_fold_dirs": false,
+  "auto_fold_dirs": false
 }
 ```
 
@@ -4304,7 +4304,7 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 - Setting: `indent_guides`
 - Default:
 
-```jsonc
+```json
 "indent_guides": {
   "show": "always"
 }
@@ -4314,21 +4314,21 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 
 1. Show indent guides in the project panel
 
-```jsonc
+```json
 {
   "indent_guides": {
-    "show": "always",
-  },
+    "show": "always"
+  }
 }
 ```
 
 2. Hide indent guides in the project panel
 
-```jsonc
+```json
 {
   "indent_guides": {
-    "show": "never",
-  },
+    "show": "never"
+  }
 }
 ```
 
@@ -4338,7 +4338,7 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 - Setting: `scrollbar`
 - Default:
 
-```jsonc
+```json
 "scrollbar": {
   "show": null
 }
@@ -4348,21 +4348,21 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 
 1. Show scrollbar in the project panel
 
-```jsonc
+```json
 {
   "scrollbar": {
-    "show": "always",
-  },
+    "show": "always"
+  }
 }
 ```
 
 2. Hide scrollbar in the project panel
 
-```jsonc
+```json
 {
   "scrollbar": {
-    "show": "never",
-  },
+    "show": "never"
+  }
 }
 ```
 
@@ -4376,25 +4376,25 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 
 1. Show directories first, then files
 
-```jsonc
+```json
 {
-  "sort_mode": "directories_first",
+  "sort_mode": "directories_first"
 }
 ```
 
 2. Mix directories and files together
 
-```jsonc
+```json
 {
-  "sort_mode": "mixed",
+  "sort_mode": "mixed"
 }
 ```
 
 3. Show files first, then directories
 
-```jsonc
+```json
 {
-  "sort_mode": "files_first",
+  "sort_mode": "files_first"
 }
 ```
 
@@ -4404,7 +4404,7 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 - Setting: `auto_open`
 - Default:
 
-```jsonc
+```json
 "auto_open": {
   "on_create": true,
   "on_paste": true,
@@ -4424,14 +4424,14 @@ Run the {#action theme_selector::Toggle} action in the command palette to see a 
 - Setting: `debugger`
 - Default:
 
-```jsonc
+```json
 {
   "debugger": {
     "stepping_granularity": "line",
     "save_breakpoints": true,
     "dock": "bottom",
-    "button": true,
-  },
+    "button": true
+  }
 }
 ```
 
@@ -4443,7 +4443,7 @@ See the [debugger page](./debugger.md) for more information about debugging supp
 - Setting: `git_panel`
 - Default:
 
-```jsonc
+```json
 {
   "git_panel": {
     "button": true,
@@ -4454,9 +4454,9 @@ See the [debugger page](./debugger.md) for more information about debugging supp
     "sort_by_path": false,
     "collapse_untracked_diff": false,
     "scrollbar": {
-      "show": null,
-    },
-  },
+      "show": null
+    }
+  }
 }
 ```
 
@@ -4487,15 +4487,15 @@ Each entry accepts:
 
 You can define these in user or project settings; project settings are merged on top of user settings.
 
-```jsonc
+```json
 {
   "git_hosting_providers": [
     {
       "provider": "github",
       "name": "BigCorp GitHub",
-      "base_url": "https://git.example.corp",
-    },
-  ],
+      "base_url": "https://git.example.corp"
+    }
+  ]
 }
 ```
 
@@ -4505,7 +4505,7 @@ You can define these in user or project settings; project settings are merged on
 - Setting: `outline_panel`
 - Default:
 
-```jsonc
+```json
 "outline_panel": {
   "button": true,
   "default_width": 300,
@@ -4531,7 +4531,7 @@ You can define these in user or project settings; project settings are merged on
 - Setting: `calls`
 - Default:
 
-```jsonc
+```json
 "calls": {
   // Join calls with the microphone live by default
   "mute_on_join": false,
@@ -4567,9 +4567,9 @@ Float values between `0.0` and `0.9`, where:
 
 **Example**
 
-```jsonc
+```json
 {
-  "unnecessary_code_fade": 0.5,
+  "unnecessary_code_fade": 0.5
 }
 ```
 
@@ -4589,7 +4589,7 @@ The name of any font family installed on the system, `".GramSans"` to use the Gr
 - Setting: `ui_font_features`
 - Default:
 
-```jsonc
+```json
 "ui_font_features": {
   "calt": false
 }
@@ -4603,21 +4603,21 @@ Gram supports all OpenType features that can be enabled or disabled for a given 
 
 For example, to disable font ligatures, add the following to your settings:
 
-```jsonc
+```json
 {
   "ui_font_features": {
-    "calt": false,
-  },
+    "calt": false
+  }
 }
 ```
 
 You can also set other OpenType features, like setting `cv01` to `7`:
 
-```jsonc
+```json
 {
   "ui_font_features": {
-    "cv01": 7,
-  },
+    "cv01": 7
+  }
 }
 ```
 
@@ -4632,9 +4632,9 @@ You can also set other OpenType features, like setting `cv01` to `7`:
 
 For example, to use `Nerd Font` as a fallback, add the following to your settings:
 
-```jsonc
+```json
 {
-  "ui_font_fallbacks": ["Nerd Font"],
+  "ui_font_fallbacks": ["Nerd Font"]
 }
 ```
 
@@ -4681,7 +4681,7 @@ Each key within this object is the name of a settings profile, and each value is
 
 Example:
 
-```jsonc
+```json
 "profiles": {
   "Presenting (Dark)": {
     "buffer_font_size": 18.0,
@@ -4707,7 +4707,7 @@ To preview and enable a settings profile, open the command palette via {#kb comm
 
 ## An example configuration:
 
-```jsonc
+```json
 // ~/.config/gram/settings.jsonc
 {
   "theme": "cave-light",
@@ -4724,15 +4724,15 @@ To preview and enable a settings profile, open the command palette via {#kb comm
   "projects_online_by_default": true,
   "terminal": {
     "font_family": "FiraCode Nerd Font Mono",
-    "blinking": "off",
+    "blinking": "off"
   },
   "languages": {
     "C": {
       "format_on_save": "on",
       "formatter": "language_server",
       "preferred_line_length": 64,
-      "soft_wrap": "preferred_line_length",
-    },
-  },
+      "soft_wrap": "preferred_line_length"
+    }
+  }
 }
 ```

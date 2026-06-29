@@ -6,5 +6,5 @@ Astro support is available through the [Astro extension](https://github.com/zed-
 - Language Server: [withastro/language-tools](https://github.com/withastro/language-tools)
 
 <!--
-TBD: Documentation Astro usage / configuration
+TODO: Documentation Astro usage / configuration
 -->

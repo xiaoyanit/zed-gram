@@ -11,7 +11,7 @@ Gram has built-in support for CSS.
 
 Gram also supports [Tailwind CSS](./tailwindcss.md) out-of-the-box for languages and frameworks like JavaScript, Astro, Svelte, and more.
 
-<!-- TBD: Document CS -->
+<!-- TODO: Document CS -->
 
 ## Recommended Reading
 

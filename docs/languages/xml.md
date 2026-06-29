@@ -8,7 +8,7 @@ XML syntax highlighting is supported natively.
 
 If you have additional file extensions that are not being automatically recognized as XML just add them to [file_types](../configuring-gram.md#file-types) in your Gram settings:
 
-```jsonc
+```json
   "file_types": {
     "XML": ["rdf", "gpx", "kml"]
   }

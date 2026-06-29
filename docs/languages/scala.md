@@ -25,5 +25,5 @@ Behavior of the Metals language server can be controlled with:
 You can place these files in the root of your project or specifying their location in the Metals configuration. See [Metals User Configuration](https://scalameta.org/metals/docs/editors/user-configuration) for more.
 
 <!--
-TBD: Provide LSP configuration example for metals in Gram settings.json. metals.{javaHome,excludedPackages,customProjectRoot} etc.
+TODO: Provide LSP configuration example for metals in Gram settings.json. metals.{javaHome,excludedPackages,customProjectRoot} etc.
 -->

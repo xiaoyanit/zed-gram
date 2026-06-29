@@ -172,14 +172,14 @@ To edit your settings:
 
 Here’s how common VS Code settings translate:
 
-| VS Code | Gram | Notes |
-| --- | --- | --- |
-| editor.fontFamily | buffer_font_family | Gram uses Fira Code by default |
-| editor.fontSize | buffer_font_size | Set in pixels |
-| editor.tabSize | tab_size | Can override per language |
-| editor.insertSpaces | insert_spaces | Boolean |
-| editor.formatOnSave | format_on_save | Works with formatter enabled |
-| editor.wordWrap | soft_wrap | Supports optional wrap column |
+| VS Code             | Gram               | Notes                          |
+| ------------------- | ------------------ | ------------------------------ |
+| editor.fontFamily   | buffer_font_family | Gram uses Fira Code by default |
+| editor.fontSize     | buffer_font_size   | Set in pixels                  |
+| editor.tabSize      | tab_size           | Can override per language      |
+| editor.insertSpaces | insert_spaces      | Boolean                        |
+| editor.formatOnSave | format_on_save     | Works with formatter enabled   |
+| editor.wordWrap     | soft_wrap          | Supports optional wrap column  |
 
 Gram also supports per-project settings. You can find these in the Settings Editor as well.
 

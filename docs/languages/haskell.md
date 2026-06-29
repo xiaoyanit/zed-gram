@@ -19,17 +19,17 @@ which haskell-language-server-wrapper
 
 If you need to configure haskell-language-server (hls) you can add configuration options to your Gram `settings.jsonc`:
 
-```jsonc
+```json
 {
   "lsp": {
     "hls": {
       "initialization_options": {
         "haskell": {
-          "formattingProvider": "fourmolu",
-        },
-      },
-    },
-  },
+          "formattingProvider": "fourmolu"
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -37,15 +37,15 @@ See the official [configuring haskell-language-server](https://haskell-language-
 
 If you would like to use a specific hls binary, or perhaps use [static-ls](https://github.com/josephsumabat/static-ls) as a drop-in replacement instead, you can specify the binary path and arguments:
 
-```jsonc
+```json
 {
   "lsp": {
     "hls": {
       "binary": {
         "path": "static-ls",
-        "arguments": ["--experimentalFeatures"],
-      },
-    },
-  },
+        "arguments": ["--experimentalFeatures"]
+      }
+    }
+  }
 }
 ```

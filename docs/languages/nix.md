@@ -8,7 +8,7 @@ There is support for two different language servers: `nil` and `nixd`.
 
 To only enable `nil`:
 
-```jsonc
+```json
   "languages": {
     "Nix": {
       "language_servers": ["nil", "!nixd", "..."]
@@ -18,7 +18,7 @@ To only enable `nil`:
 
 To only enable `nixd`:
 
-```jsonc
+```json
   "languages": {
     "Nix": {
       "language_servers": ["!nil", "nixd", "..."]
@@ -35,13 +35,13 @@ Language server options can be set in the `settings.jsonc` file. See the
 
 For more details, see the [nixd documentation](https://github.com/nix-community/nixd/blob/main/nixd/docs/configuration.md).
 
-```jsonc
+```json
 {
   "lsp": {
     "nixd": {
       "settings": {
         "diagnostic": {
-          "suppress": [ "sema-extra-with" ]
+          "suppress": ["sema-extra-with"]
         }
       }
     }
@@ -54,17 +54,16 @@ For more details, see the [nixd documentation](https://github.com/nix-community/
 For more details, see the [nil
 documentation](https://github.com/oxalica/nil/blob/main/docs/configuration.md).
 
-```jsonc
+```json
 {
   "lsp": {
     "nil": {
       "settings": {
-         "diagnostics": {
-          "ignored": [ "unused_binding" ]
+        "diagnostics": {
+          "ignored": ["unused_binding"]
         }
       }
     }
   }
 }
 ```
-

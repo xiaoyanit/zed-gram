@@ -77,7 +77,7 @@ Other built-in language servers are:
 
 These are disabled by default, but can be enabled in your settings. For example:
 
-```jsonc
+```json
 {
   "languages": {
     "Python": {
@@ -86,10 +86,10 @@ These are disabled by default, but can be enabled in your settings. For example:
         // use the default configuration.
         "ty",
         "!basedpyright",
-        "...",
-      ],
-    },
-  },
+        "..."
+      ]
+    }
+  }
 }
 ```
 
@@ -123,7 +123,7 @@ For example, in order to:
 
 You can use the following configuration:
 
-```jsonc
+```json
 {
   "lsp": {
     "basedpyright": {
@@ -131,12 +131,12 @@ You can use the following configuration:
         "basedpyright.analysis": {
           "diagnosticMode": "workspace",
           "inlayHints": {
-            "callArgumentNames": false,
-          },
-        },
-      },
-    },
-  },
+            "callArgumentNames": false
+          }
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -146,10 +146,10 @@ basedpyright reads project-specific configuration from the `pyrightconfig.json` 
 
 Here's an example `pyrightconfig.json` file that configures basedpyright to use the `strict` type-checking mode and not to issue diagnostics for any files in `__pycache__` directories:
 
-```jsonc
+```json
 {
   "typeCheckingMode": "strict",
-  "ignore": ["**/__pycache__"],
+  "ignore": ["**/__pycache__"]
 }
 ```
 
@@ -196,31 +196,31 @@ Gram provides the [Ruff](https://docs.astral.sh/ruff/) formatter and linter for 
 
 You can disable format-on-save for Python files in your `settings.json`:
 
-```jsonc
+```json
 {
   "languages": {
     "Python": {
-      "format_on_save": "off",
-    },
-  },
+      "format_on_save": "off"
+    }
+  }
 }
 ```
 
 Alternatively, you can use the `black` command-line tool for Python formatting, while keeping Ruff enabled for linting:
 
-```jsonc
+```json
 {
   "languages": {
     "Python": {
       "formatter": {
         "external": {
           "command": "black",
-          "arguments": ["--stdin-filename", "{buffer_path}", "-"],
-        },
-      },
+          "arguments": ["--stdin-filename", "{buffer_path}", "-"]
+        }
+      }
       // Or use `"formatter": null` to disable formatting entirely.
-    },
-  },
+    }
+  }
 }
 ```
 
@@ -230,17 +230,17 @@ Like basedpyright, Ruff reads options from both Gram's language server settings 
 
 Here's an example of using language server settings in Gram's `settings.json` to disable all Ruff lints in Gram (while still using Ruff as a formatter):
 
-```jsonc
+```json
 {
   "lsp": {
     "ruff": {
       "initialization_options": {
         "settings": {
-          "exclude": ["*"],
-        },
-      },
-    },
-  },
+          "exclude": ["*"]
+        }
+      }
+    }
+  }
 }
 ```
 

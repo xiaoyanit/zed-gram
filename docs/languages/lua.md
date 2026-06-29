@@ -9,12 +9,12 @@ Lua support is built into the editor.
 
 To configure LuaLS you can create a `.luarc.json` file in the root of your workspace.
 
-```jsonc
+```json
 {
   "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
   "runtime.version": "Lua 5.4",
   "format.enable": true,
-  "workspace.library": ["../somedir/library"],
+  "workspace.library": ["../somedir/library"]
 }
 ```
 
@@ -55,7 +55,7 @@ cd .. && git clone https://github.com/notpeter/playdate-luacats
 
 Then in your `.luarc.json`:
 
-```jsonc
+```json
 {
   "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
   "runtime.version": "Lua 5.4",
@@ -70,17 +70,17 @@ Then in your `.luarc.json`:
     ">>=",
     "&=",
     "|=",
-    "^=",
+    "^="
   ],
   "diagnostics.severity": { "duplicate-set-field": "Hint" },
   "diagnostics.globals": ["import"],
   "workspace.library": ["../playdate-luacats"],
   "format.defaultConfig": {
     "indent_style": "space",
-    "indent_size": "4",
+    "indent_size": "4"
   },
   "format.enable": true,
-  "runtime.builtin": { "io": "disable", "os": "disable", "package": "disable" },
+  "runtime.builtin": { "io": "disable", "os": "disable", "package": "disable" }
 }
 ```
 
@@ -90,7 +90,7 @@ To enable [Inlay Hints](../configuring-languages.md#inlay-hints) for LuaLS in Gr
 
 1. Add the following to your Gram settings.jsonc:
 
-```jsonc
+```json
   "languages": {
     "Lua": {
       "inlay_hints": {
@@ -111,23 +111,23 @@ To enable [Inlay Hints](../configuring-languages.md#inlay-hints) for LuaLS in Gr
 
 To enable auto-formatting with your LuaLS (provided by [CppCXY/EmmyLuaCodeStyle](https://github.com/CppCXY/EmmyLuaCodeStyle)) make sure you have `"format.enable": true,` in your .luarc.json:
 
-```jsonc
+```json
 {
   "$schema": "https://raw.githubusercontent.com/sumneko/vscode-lua/master/setting/schema.json",
-  "format.enable": true,
+  "format.enable": true
 }
 ```
 
 Then add the following to your Gram `settings.jsonc`:
 
-```jsonc
+```json
 {
   "languages": {
     "Lua": {
       "format_on_save": "on",
-      "formatter": "language_server",
-    },
-  },
+      "formatter": "language_server"
+    }
+  }
 }
 ```
 
@@ -140,7 +140,7 @@ Alternatively to use [StyLua](https://github.com/JohnnyMorganz/StyLua) for auto-
 1. Install [StyLua](https://github.com/JohnnyMorganz/StyLua): `brew install stylua` or `cargo install stylua --features lua52,lua53,lua54,luau,luajit` (feel free to remove any Lua versions you don't need).
 2. Add the following to your `settings.jsonc`:
 
-```jsonc
+```json
 {
   "languages": {
     "Lua": {
@@ -153,12 +153,12 @@ Alternatively to use [StyLua](https://github.com/JohnnyMorganz/StyLua) for auto-
             "--respect-ignores",
             "--stdin-filepath",
             "{buffer_path}",
-            "-",
-          ],
-        },
-      },
-    },
-  },
+            "-"
+          ]
+        }
+      }
+    }
+  }
 }
 ```
 

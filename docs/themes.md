@@ -22,13 +22,13 @@ You can open your settings file from the command palette with {#action gram::Ope
 By default, Gram maintains two themes: one for light mode and one for dark mode.
 You can set the mode to `"dark"` or `"light"` to ignore the current system mode.
 
-```jsonc
+```json
 {
   "theme": {
     "mode": "system",
     "light": "One Light",
-    "dark": "One Dark",
-  },
+    "dark": "One Dark"
+  }
 }
 ```
 
@@ -39,18 +39,18 @@ This setting can be used to configure theme-specific overrides.
 
 For example, add the following to your `settings.json` if you wish to override the background color of the editor and display comments and doc comments as italics:
 
-```jsonc
+```json
 {
   "theme_overrides": {
     "One Dark": {
       "editor.background": "#333",
       "syntax": {
         "comment": {
-          "font_style": "italic",
+          "font_style": "italic"
         },
         "comment.doc": {
-          "font_style": "italic",
-        },
+          "font_style": "italic"
+        }
       },
       "accents": [
         "#ff0000",
@@ -58,10 +58,10 @@ For example, add the following to your `settings.json` if you wish to override t
         "#ffff00",
         "#00ff00",
         "#0000ff",
-        "#8b00ff",
-      ],
-    },
-  },
+        "#8b00ff"
+      ]
+    }
+  }
 }
 ```
 

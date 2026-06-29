@@ -15,13 +15,13 @@ The Erlang extension offers language server support for `erlang_ls` and `erlang-
 
 To switch to `erlang-language-platform`, add the following to your `settings.jsonc`:
 
-```jsonc
+```json
 {
   "languages": {
     "Erlang": {
-      "language_servers": ["elp", "!erlang-ls", "..."],
-    },
-  },
+      "language_servers": ["elp", "!erlang-ls", "..."]
+    }
+  }
 }
 ```
 

@@ -16,17 +16,17 @@ If you use files with the `*.jsonc` extension when using `Format Document` or ha
 
 To workaround this behavior you can add the following to your `.prettierrc` configuration file:
 
-```jsonc
+```json
 {
   "overrides": [
     {
       "files": ["*.jsonc"],
       "options": {
         "parser": "json",
-        "trailingComma": "none",
-      },
-    },
-  ],
+        "trailingComma": "none"
+      }
+    }
+  ]
 }
 ```
 
@@ -40,10 +40,10 @@ To specify a schema inline with your JSON files, add a `$schema` top level key l
 
 For example to for a `.luarc.json` for use with [lua-language-server](https://github.com/LuaLS/lua-language-server/):
 
-```jsonc
+```json
 {
   "$schema": "https://raw.githubusercontent.com/sumneko/vscode-lua/master/setting/schema.json",
-  "runtime.version": "Lua 5.4",
+  "runtime.version": "Lua 5.4"
 }
 ```
 
@@ -53,7 +53,7 @@ You can alternatively associate JSON Schemas with file paths by via Gram LSP set
 
 To
 
-```jsonc
+```json
 "lsp": {
   "json-language-server": {
     "settings": {
@@ -73,5 +73,5 @@ To
 You can also pass any of the [supported settings](https://github.com/Microsoft/vscode/blob/main/extensions/json-language-features/server/README.md#settings) to json-language-server by specifying them in your Gram `settings.jsonc`:
 
 <!--
-TBD: Add formatter (prettier) settings (autoformat, tab_size, etc)
+TODO: Add formatter (prettier) settings (autoformat, tab_size, etc)
 -->

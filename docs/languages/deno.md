@@ -8,16 +8,16 @@ Deno support is available through the [Deno extension](https://github.com/zed-ex
 
 To use the Deno Language Server with TypeScript and TSX files, you will likely wish to disable the default language servers and enable deno by adding the following to your `settings.jsonc`:
 
-```jsonc
+```json
 {
   "lsp": {
     "deno": {
       "settings": {
         "deno": {
-          "enable": true,
-        },
-      },
-    },
+          "enable": true
+        }
+      }
+    }
   },
   "languages": {
     "JavaScript": {
@@ -25,29 +25,29 @@ To use the Deno Language Server with TypeScript and TSX files, you will likely w
         "deno",
         "!typescript-language-server",
         "!vtsls",
-        "!eslint",
+        "!eslint"
       ],
-      "formatter": "language_server",
+      "formatter": "language_server"
     },
     "TypeScript": {
       "language_servers": [
         "deno",
         "!typescript-language-server",
         "!vtsls",
-        "!eslint",
+        "!eslint"
       ],
-      "formatter": "language_server",
+      "formatter": "language_server"
     },
     "TSX": {
       "language_servers": [
         "deno",
         "!typescript-language-server",
         "!vtsls",
-        "!eslint",
+        "!eslint"
       ],
-      "formatter": "language_server",
-    },
-  },
+      "formatter": "language_server"
+    }
+  }
 }
 ```
 
@@ -57,7 +57,7 @@ See [Configuring supported languages](../configuring-languages.md) in the Gram d
 
 To get completions for `deno.json` or `package.json` you can add the following to your `settings.jsonc`: (More info here ./json.md)
 
-```jsonc
+```json
 "lsp": {
     "json-language-server": {
       "settings": {

@@ -6,5 +6,5 @@ Prisma support is available through the [Prisma extension](https://github.com/ze
 - Language-Server: [prisma/language-tools](https://github.com/prisma/language-tools)
 
 <!--
-TBD: Prisma usage and configuration documentation
+TODO: Prisma usage and configuration documentation
 -->

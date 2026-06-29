@@ -51,20 +51,20 @@ If you are using a non-QWERTY, Latin-character keyboard, you may want to set `us
 
 For example:
 
-```jsonc
+```json
 [
   {
     "bindings": {
       "ctrl-right": "editor::SelectLargerSyntaxNode",
-      "ctrl-left": "editor::SelectSmallerSyntaxNode",
-    },
+      "ctrl-left": "editor::SelectSmallerSyntaxNode"
+    }
   },
   {
     "context": "ProjectPanel && not_editing",
     "bindings": {
-      "o": "project_panel::Open",
-    },
-  },
+      "o": "project_panel::Open"
+    }
+  }
 ]
 ```
 
@@ -87,7 +87,7 @@ The keys can be any single Unicode codepoint that your keyboard generates (for e
 
 A few examples:
 
-```jsonc
+```json
  "bindings": {
    "cmd-k cmd-s": "gram::OpenKeymap", // matches ⌘-k then ⌘-s
    "space e": "editor::Complete", // type space then e
@@ -175,14 +175,14 @@ On keyboards that support extended Latin alphabets (French AZERTY, German QWERTZ
 
 If you are defining shortcuts in your personal keymap, you can opt into the key equivalent mapping by setting `use_key_equivalents` to `true` in your keymap:
 
-```jsonc
+```json
 [
   {
     "use_key_equivalents": true,
     "bindings": {
-      "ctrl->": "editor::Indent", // parsed as ctrl-: when a German QWERTZ keyboard is active
-    },
-  },
+      "ctrl->": "editor::Indent" // parsed as ctrl-: when a German QWERTZ keyboard is active
+    }
+  }
 ]
 ```
 
@@ -201,14 +201,14 @@ If you'd like a given binding to do nothing in a given context, you can use
 want to disable it, or if you want to type the character that would be typed by
 the sequence, or if you want to disable multikey bindings starting with that key.
 
-```jsonc
+```json
 [
   {
     "context": "Workspace",
     "bindings": {
-      "cmd-r": null, // cmd-r will do nothing when the Workspace context is active
-    },
-  },
+      "cmd-r": null // cmd-r will do nothing when the Workspace context is active
+    }
+  }
 ]
 ```
 
@@ -216,20 +216,20 @@ A `null` binding follows the same precedence rules as normal actions, so it disa
 
 This is useful for preventing Gram from falling back to a default key binding when the action you specified is conditional and propagates. For example, `buffer_search::DeployReplace` only triggers when the search bar is not in view. If the search bar is in view, it would propagate and trigger the default action set for that key binding, such as opening the right dock. To prevent this from happening:
 
-```jsonc
+```json
 [
   {
     "context": "Workspace",
     "bindings": {
-      "cmd-r": null, // cmd-r will do nothing when the search bar is in view
-    },
+      "cmd-r": null // cmd-r will do nothing when the search bar is in view
+    }
   },
   {
     "context": "Workspace",
     "bindings": {
-      "cmd-r": "buffer_search::DeployReplace", // cmd-r will deploy replace when the search bar is not in view
-    },
-  },
+      "cmd-r": "buffer_search::DeployReplace" // cmd-r will deploy replace when the search bar is not in view
+    }
+  }
 ]
 ```
 
@@ -237,7 +237,7 @@ This is useful for preventing Gram from falling back to a default key binding wh
 
 A common request is to be able to map from a single keystroke to a sequence. You can do this with the `workspace::SendKeystrokes` action.
 
-```jsonc
+```json
 [
   {
     "bindings": {
@@ -247,16 +247,16 @@ A common request is to be able to map from a single keystroke to a sequence. You
       // copy to the clipboard; and then undo the selection expansion.
       "cmd-alt-c": [
         "workspace::SendKeystrokes",
-        "ctrl-shift-right ctrl-shift-right ctrl-shift-right cmd-c ctrl-shift-left ctrl-shift-left ctrl-shift-left",
-      ],
-    },
+        "ctrl-shift-right ctrl-shift-right ctrl-shift-right cmd-c ctrl-shift-left ctrl-shift-left ctrl-shift-left"
+      ]
+    }
   },
   {
     "context": "Editor && vim_mode == insert",
     "bindings": {
-      "j k": ["workspace::SendKeystrokes", "escape"],
-    },
-  },
+      "j k": ["workspace::SendKeystrokes", "escape"]
+    }
+  }
 ]
 ```
 
@@ -276,12 +276,12 @@ If you're on Linux or Windows, you might find yourself wanting to forward key co
 
 For example, `ctrl-n` creates a new tab in Gram on Linux. If you want to send `ctrl-n` to the built-in terminal when it's focused, add the following to your keymap:
 
-```jsonc
+```json
 {
   "context": "Terminal",
   "bindings": {
-    "ctrl-n": ["terminal::SendKeystroke", "ctrl-n"],
-  },
+    "ctrl-n": ["terminal::SendKeystroke", "ctrl-n"]
+  }
 }
 ```
 
