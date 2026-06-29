@@ -25,8 +25,8 @@
 *.xml            linguist-detectable
 *.yaml           linguist-detectable
 *.yml            linguist-language=YAML
-Cargo.lock       linguist-language=TOML linguist-generated
 .git*            linguist-language=Shell
+Cargo.lock       linguist-language=TOML linguist-generated
 /docs/**         linguist-documentation
 /script/*        linguist-language=Shell
 /script/*.hbs    linguist-language=Handlebars
