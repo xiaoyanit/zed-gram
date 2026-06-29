@@ -50,3 +50,9 @@ index.scip
 gram-*linux*.gz
 .blob_store
 /inno
+
+# docs/
+*/book/*
+
+# extensions/
+grammars
