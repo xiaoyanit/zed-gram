@@ -1,0 +1,12 @@
+#:schema https://www.schemastore.org/rustfmt.json
+
+style_edition = "2024"
+max_width = 120
+comment_width = 120
+struct_lit_single_line = false
+imports_granularity = "Module"
+group_imports = "StdExternalCrate"
+use_field_init_shorthand = true
+use_small_heuristics = "Max"
+merge_derives = false
+reorder_impl_items = true
